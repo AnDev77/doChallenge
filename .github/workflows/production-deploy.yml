@@ -1,0 +1,69 @@
+name: Deploy production API
+on:
+  workflow_dispatch:
+    inputs:
+      image_digest:
+        description: 'ECR digest from a successful Build and publish API image run'
+        required: true
+        type: string
+      source_revision:
+        description: 'Full 40-character Git SHA from the same release-manifest'
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: production-api-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+      - name: Validate release inputs and merged source
+        env:
+          IMAGE_DIGEST: ${{ inputs.image_digest }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+          API_ORIGIN: ${{ vars.API_PUBLIC_ORIGIN }}
+          WEB_ORIGIN: ${{ vars.WEB_PUBLIC_ORIGIN }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, sys
+          sys.path.insert(0, 'deploy')
+          from verify_web_api import https_origin
+          assert re.fullmatch(r'sha256:[0-9a-f]{64}', os.environ['IMAGE_DIGEST'])
+          assert re.fullmatch(r'[0-9a-f]{40}', os.environ['SOURCE_REVISION'])
+          https_origin(os.environ['API_ORIGIN'])
+          https_origin(os.environ['WEB_ORIGIN'])
+          subprocess.run(['git', 'merge-base', '--is-ancestor', os.environ['SOURCE_REVISION'], 'HEAD'], check=True)
+          PY
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.AWS_PRODUCTION_DEPLOY_ROLE_ARN }}
+          role-session-name: production-${{ github.run_id }}
+          role-duration-seconds: 1800
+          retry-max-attempts: 3
+      - name: Apply fixed production SSM document
+        env:
+          TARGET_INSTANCE: ${{ vars.EC2_INSTANCE_ID }}
+          DOCUMENT_HASH: ${{ vars.AWS_PRODUCTION_DOCUMENT_SHA256 }}
+          IMAGE_DIGEST: ${{ inputs.image_digest }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+          AWS_MAX_ATTEMPTS: '2'
+        run: >-
+          python3 -B deploy/production_release.py deploy
+          --instance "$TARGET_INSTANCE" --digest "$IMAGE_DIGEST"
+          --revision "$SOURCE_REVISION" --document-hash "$DOCUMENT_HASH"
+      - name: Verify public HTTPS and browser API contracts
+        env:
+          API_ORIGIN: ${{ vars.API_PUBLIC_ORIGIN }}
+          WEB_ORIGIN: ${{ vars.WEB_PUBLIC_ORIGIN }}
+        run: python3 -B deploy/verify_web_api.py --api "$API_ORIGIN" --web "$WEB_ORIGIN"
