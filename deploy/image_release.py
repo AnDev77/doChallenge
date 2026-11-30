@@ -231,7 +231,7 @@ def main():
     commands = parser.add_subparsers(dest='command', required=True)
     pub = commands.add_parser('publish')
     pub.add_argument('--region', default='us-east-2')
-    pub.add_argument('--repository', default='shockgraph-java-candidate')
+    pub.add_argument('--repository', default='shockgraph-java')
     pub.add_argument('--output', default='release.json')
     dep = commands.add_parser('deploy')
     dep.add_argument('--host', required=True)

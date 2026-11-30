@@ -37,3 +37,6 @@ GitHub Actions → OIDC → 고정 SSM 문서 → Java CAMT 원문 수집 → �
 ### 2026-11-26 이미지 릴리스 구현 근거
 
 운영 Compose에서 서버 빌드를 제거하고, 커밋 SHA·ECR digest·실행 이미지 ID를 연결하는 릴리스 CLI와 실패 시 이전 이미지 복구를 구현했다. 로컬/CI의 동일 release.json 계약과 모의 복구 시험이 근거다. 실제 AWS 업로드/배포 성공률·배포 시간 단축·무중단 배포 실적은 아직 작성하지 않는다.
+# 2026-11-30 배포 자동화 추가 근거
+
+GitHub Actions에서 검증한 이미지를 ECR digest로 게시하고 별도 수동 SSM workflow로 기존 EC2 API에 적용하는 코드를 추가했다. 신규 SSM 계약 시험 6개를 Windows에서 확인했다. 실제 AWS 역할 생성·ECR push·운영 교체·공개 서비스 인수는 미검증이다. 연구·예측은 첫 배포 범위에서 제외한다. 자세한 절차: ../../deploy/production-release.md.

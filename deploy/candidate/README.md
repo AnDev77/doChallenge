@@ -1,5 +1,7 @@
 # EC2 배포 후보 자동 기동
 
+2026-11-30: 이 문서는 선택적인 EC2 격리 시험 경로다. 첫 설정·운영 배포는 [production-release.md](../production-release.md)를 따른다. 이 후보 환경은 같은 EC2에 별도의 MySQL·Redis·API를 추가로 띄우므로 여유 자원을 확인한 뒤 사용한다.
+
 `EC2 ECR candidate`는 같은 실행에서 Java 21 전체 시험·Redis·JAR을 확인하고 Docker 이미지를 빌드해 내부 API를 검사한다. 수동 `main` 실행에서만 검사한 이미지 자체를 ECR에 업로드하고, 그 digest를 고정한 SSM 문서로 EC2에 전달한다. PR의 시험에는 AWS 권한이 없다.
 
 ## 1. 최초 한 번: GitHub와 AWS 연결

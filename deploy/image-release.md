@@ -1,5 +1,7 @@
 # 로컬/CI 이미지 → ECR → EC2 digest 배포
 
+**2026-11-30 현재 운영 경로:** 최초 설정과 GitHub Actions 게시·SSM 운영 배포는 [production-release.md](production-release.md)를 따른다. 운영 ECR은 `shockgraph-java`이며 별도 candidate 스택은 첫 배포 필수 조건이 아니다. 아래 candidate 저장소를 재사용하는 초기 설정은 이전 경로다. 로컬 publish의 기본 저장소도 `shockgraph-java`로 변경했다.
+
 2026-11-26. 현재 main의 API는 EC2 단일 Compose로 운영해 왔다. 기존 `compose.yaml`의 `build`는 서버의 소스와 빌드 당시 의존성으로 새 이미지를 만들었고, 커밋·배포 이미지 연결과 되돌리기를 별도로 관리하지 못했다. 이제 운영 Compose는 `API_IMAGE`만 사용한다. CI의 `compose.smoke.yaml`에만 빌드를 둔다.
 
 ## 개념 브리핑
