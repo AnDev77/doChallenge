@@ -1,5 +1,7 @@
 # 현재 제품 방향: 공통 API와 관심 종목 AI 기능
 
+2026-11-30 첫 배포 범위: 연구·예측·거래일 달력 작업은 첫 배포 이후로 보류한다. 이미지 빌드·검사는 GitHub Actions에서 수행하고 ECR digest를 고정해 기존 EC2 API를 SSM으로 교체한다. [최초 설정과 운영 배포](../deploy/production-release.md)를 현재 실행 절차로 사용한다. 실제 AWS 적용·운영 인수는 아직 미검증이다.
+
 결정 기준일: 2026-11-17 KST. 구현 상태 갱신: 2026-11-19 KST. 상세는 [구조 설계](architecture/08-core-api-and-model-extension.md)를 따른다. 과거 방향은 Git 이력으로 보존한다.
 
 - doChallenge는 회원·채팅·관심 종목과 사용자용 API의 중심이다. React는 이 API를 통해 RAG 브리핑과 향후 예측 결과를 조회한다.
