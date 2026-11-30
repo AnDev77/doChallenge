@@ -1,5 +1,14 @@
 # Review: 공개 브리핑 조회를 Python 내부 서비스와 연결
 
+## 2026-11-30 최초 인프라와 운영 배포 경로 정리
+
+- 사용자 목표: 첫 배포 전 연구를 제외하고 GitHub Actions 빌드·ECR 게시·SSM 운영 교체로 연결한다. ZIP 수동 업로드와 별도 EC2 후보 실행을 첫 배포 선행 조건에서 제외했다.
+- 구조·파일: [production_release.py](deploy/production_release.py)는 immutable ECR·게시/배포 OIDC 역할·고정 SSM 문서를 렌더링하고 해시 고정 명령을 대기한다. [게시 workflow](.github/workflows/image-publish.yml)는 기존 CI의 동일 이미지 검사를 재사용한다. [배포 workflow](.github/workflows/production-deploy.yml)는 main의 수동 입력 digest/커밋을 검증하고 API를 교체한 뒤 공개 HTTPS/CORS를 검사한다. [실행 절차](deploy/production-release.md)에 GitHub/AWS/서버의 일회 설정과 반복 배포·복귀를 적었다.
+- 이유·기능: 게시와 운영 변경 권한을 분리하고 검증한 같은 이미지를 재빌드 없이 배포한다. SSM에는 승인 helper를 포함해 서버의 변경 가능한 helper를 실행하지 않으며 Compose 해시가 다르면 중단한다. 고정 저장소·EC2·문서에 한정한 역할을 사용한다. 로컬 직접 publish/deploy도 유지하고 기본 저장소를 운영 `shockgraph-java`로 맞췄다.
+- 기존 경계: 단일 API 교체의 짧은 중단, DB 마이그레이션 비복귀, 외부 인수 실패 시 수동 복귀, timeout 후 서버 작업 확인은 실행 문서에 명시했다. AWS 리소스 생성·배포·회원 실메일·LLM·연구 실행은 이번 코드 작성만으로 완료되지 않는다.
+- 검증: 신규 SSM 계약 6개가 Windows Python 3.12에서 성공했다. 전체 54개 탐색 중 Windows의 fcntl/bash/Unix 파일권한 미지원으로 5개 실패·오류가 있어 전체 성공으로 기록하지 않는다. Linux 원격 CI에서 배포 전체·Java/Redis/JAR·이미지 회귀를 확인해야 한다. 로컬에 Java/Docker/WSL 런타임이 없어 해당 검증은 원격 CI 대상이다.
+- Learner's High 대조: 테스트·마이그레이션 p.12의 전환/복구 확인을 digest 승격과 고정 명령·실패 경계에 적용했다. [개발 기록](docs/references/learners-high-development-log.md)·[포트폴리오 근거](docs/portfolio/java-rag-briefing-evidence.md)를 별도로 갱신했다. OIDC/ECR 설계 자체를 원본의 구현으로 귀속하지 않는다.
+
 ## 시작 상태와 범위
 
 2026-11-15 KST. Java main `553d113`의 회원·채팅 API를 바탕으로, 웹 [브리핑 #9](https://github.com/AnDev77/shockgraph-web/pull/9)와 [Python 공시 브리핑 #18](https://github.com/AnDev77/ShockGarph_AI/pull/18)을 연결하는 GET 경로를 분리해 구현했다. 기존 Java 배포·관심 저장 초안과 별개이며 외부 운영 서버 설정은 변경하지 않았다.
