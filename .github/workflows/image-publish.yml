@@ -68,7 +68,7 @@ jobs:
             test -n "$id"
             test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$id")" = 0
           done
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != pull_request && "$GITHUB_REF" == refs/heads/main ]]; then
             docker save -o "$RUNNER_TEMP/candidate.tar" "$CANDIDATE_IMAGE"
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
