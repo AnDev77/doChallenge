@@ -11,7 +11,7 @@
 ## 계정 소유자가 최초 한 번 할 일
 
 1. 이 PR의 최종 CI를 확인하고 main에 병합한다. 아래 APPROVED_SHA는 **병합된 main의 전체 40자리 SHA**로 지정한다. 초안 브랜치를 운영에 사용하지 않는다.
-2. GitHub 저장소 Settings → Environments에서 `image-publish`, `production`을 만든다. 두 환경 모두 Deployment branches and tags → Selected branches and tags → Branch `main`만 허용한다. production의 required reviewer는 플랜에서 지원하면 사용한다. 장기 AWS 키는 등록하지 않는다.
+2. GitHub 저장소 Settings → Environments에서 `image-publish`, `production`을 만든다. 두 환경 모두 Deployment branches and tags → Selected branches and tags → Branch `main`만 허용한다. production의 required reviewer는 플랜에서 지원하면 사용한다. 장기 AWS 키는 등록하지 않는다. 최초 병합의 자동 게시 실행은 역할 변수 미등록으로 실패할 수 있으며, 아래 설정을 완료한 뒤 main 수동 실행으로 다시 게시한다.
 3. 오하이오 CloudShell에서 기존 OIDC 공급자와 SSM 접속을 조회한다. 공급자가 없거나 노드가 Online이 아니면 출력으로 원인을 확인한 뒤 진행한다.
 
 ```bash
@@ -24,6 +24,8 @@ OIDC audience는 `sts.amazonaws.com`이어야 한다. 템플릿의 sub는 저장
 4. CloudShell에서 승인된 소스를 내려받아 인프라를 만든다. 저장소를 공개로 읽을 수 없으면 GitHub에 인증된 관리 단말에서 같은 명령을 실행한다. ZIP 업로드는 필요 없다.
 
 ```bash
+(
+set -eu
 git clone https://github.com/AnDev77/doChallenge.git shockgraph-release-setup
 cd shockgraph-release-setup
 export APPROVED_SHA=여기에_병합된_전체_SHA
@@ -33,6 +35,7 @@ aws cloudformation validate-template --region us-east-2 --template-body file:///
 aws cloudformation deploy --region us-east-2 --stack-name shockgraph-production-release --template-file /tmp/shockgraph-production-stack.json --parameter-overrides InstanceId=i-00100b73b3175c390 Ec2RoleName=ShockGraphEc2Role --capabilities CAPABILITY_IAM
 aws cloudformation describe-stacks --region us-east-2 --stack-name shockgraph-production-release --query 'Stacks[0].Outputs[*].[OutputKey,OutputValue]' --output table
 aws ssm describe-document --region us-east-2 --name ShockGraph-DeployProductionV1 --document-version 1 --query 'Document.[Status,HashType,Hash]' --output text
+)
 ```
 
 새 ECR(IMMUTABLE·삭제 시 Retain), GitHub 게시/배포 역할 둘, 고정 SSM 문서를 만들고 기존 EC2 역할에 해당 저장소 pull 권한을 추가한다. 서버와 API는 이 명령으로 교체되지 않는다. SSM 문서 내용 변경 시 v1 해시를 조용히 바꾸지 말고 새 이름/버전과 검토 절차로 갱신한다. CloudFormation 실패 시 `describe-stack-events`의 첫 실패 이유를 확인하고 재실행한다. ECR 저장·이미지 검사 등에 AWS 요금이 발생할 수 있다.
@@ -51,16 +54,24 @@ aws ssm describe-document --region us-east-2 --name ShockGraph-DeployProductionV
 6. EC2 → shockgraph-api → Connect → Session Manager에서 한 번 서버 배포 파일을 맞춘다. API 교체 전 DB 백업과 복원 가능 여부를 확인한다. `~/doChallenge/deploy/.env`의 실제 비밀값을 출력하거나 채팅으로 보내지 않는다. 아래 파일에 미커밋 변경이 있으면 diff 확인 후 반영 여부를 결정한다.
 
 ```bash
+(
+set -eu
+umask 077
 cd /home/ubuntu/doChallenge
 git fetch origin main
 export APPROVED_SHA=CloudShell에서_사용한_동일한_SHA
 git cat-file -e "$APPROVED_SHA^{commit}"
 git diff --exit-code -- deploy/compose.yaml deploy/image_release.py
 git diff --cached --exit-code -- deploy/compose.yaml deploy/image_release.py
+backup_dir=$(mktemp -d /home/ubuntu/shockgraph-backup.XXXXXXXX)
+cp deploy/.env "$backup_dir/deploy.env"
+docker exec deploy-mysql-1 sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysqldump -uroot --single-transaction --routines --events --triggers --no-tablespaces "$MYSQL_DATABASE"' > "$backup_dir/database.sql"
+test -s "$backup_dir/database.sql"
 git restore --source "$APPROVED_SHA" -- deploy/compose.yaml deploy/image_release.py
 docker ps --format 'table {{.Names}}\t{{.Status}}'
 aws --version
 docker compose version
+)
 ```
 
 기존 Compose 프로젝트 `deploy`의 api/mysql/redis/nginx와 healthy API가 있어야 한다. Python3·AWS CLI·Docker Compose up --wait가 필요하다. .env에 API_IMAGE가 없더라도 첫 SSM 배포는 manifest 이미지를 주입한다. 첫 배포 성공 전 일반 `docker compose up`을 실행하지 않는다. 새 설치 또는 Blue/Green 스택에는 이 절차를 적용하지 않는다. 이 단계는 최초 서버 설치·DB 초기화 기능이 아니다.
