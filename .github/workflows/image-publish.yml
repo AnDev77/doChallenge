@@ -7,7 +7,7 @@ on:
 
 permissions: {}
 concurrency:
-  group: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'ec2-ecr-candidate-live' || format('ec2-ecr-candidate-check-{0}', github.ref) }}
+  group: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'image-publish-live' || format('image-publish-check-{0}', github.ref) }}
   cancel-in-progress: false
 
 jobs:
