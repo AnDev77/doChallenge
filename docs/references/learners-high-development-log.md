@@ -51,3 +51,6 @@
 ### 2026-11-26 이미지 빌드와 실행 분리
 
 테스트·마이그레이션 p.12의 검증/전환 질문에 대해 `deploy/image_release.py`와 `deploy/test_image_release.py`로 검증한 이미지의 digest 승격 및 이전 이미지 복구를 구성했다. 모의 시험이며 실제 ECR/EC2 실행은 미검증이다. ECR·Buildx 선택은 우리 인프라에 따른 설계이고 원본의 구현 방식이라고 주장하지 않는다.
+# 2026-11-30 이미지 게시와 SSM 운영 배포
+
+p.12의 전환 검증 질문을 게시/운영 권한 분리, digest/커밋 입력 검증, 고정 SSM 문서/해시, 기존 API 복귀 경계에 연결했다. deploy/production_release.py와 test_production_release.py, image-publish.yml/production-deploy.yml을 함께 읽는다. 신규 계약 6개 성공이며 Linux CI와 실제 AWS/DB/공개 인수는 별도다. ECR/OIDC가 원본 기술이라고 주장하지 않는다.
