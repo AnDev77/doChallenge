@@ -8,11 +8,11 @@
 2. 생성 명령을 실행한다. 예: `BRIEFING_CHAT_PROVIDER=google-genai GEMINI_API_KEY=... java -jar app.jar --spring.main.web-application-type=none --app.briefing.operator.action=generate --app.briefing.operator.symbol=CAMT --app.briefing.operator.query=revenue`. 키는 명령행 인자로 넣지 않는다. 근거가 없으면 모델 호출 없이 실패하고, 성공해도 `DRAFT` ID만 출력한다.
 3. `java -jar app.jar --spring.main.web-application-type=none --app.briefing.operator.action=inspect --app.briefing.operator.draft-id=<ID>`로 요약과 정확히 인용된 청크 본문, SEC 원문 URL, 접수·수집 시각, 내용 해시를 확인한다. 인용 내용과 요약의 사실·숫자·종목 일치 여부를 사람이 SEC 원문과 대조한다. 잘못됐으면 승인하지 않고 원인을 고쳐 다시 생성한다.
 4. 검토자가 동일한 ID와 해시를 명시해 별도의 비웹 프로세스에서 승인한다. `java -jar app.jar --spring.main.web-application-type=none --app.briefing.operator.action=approve --app.briefing.operator.draft-id=<ID> --app.briefing.operator.sha256=<64자리 해시> --app.briefing.operator.reviewer=<운영자 식별자> --app.briefing.operator.confirmation=APPROVE:<ID>:<64자리 해시>`. 승인 시 저장된 근거의 텍스트 해시·메타데이터를 다시 검사하고, 초안 해시·상태를 조건부 갱신한다. 두 번째 승인은 거부된다.
-5. 운영 GET을 Java 모드로 선택하려면 별도로 `BRIEFING_PUBLIC_PROVIDER=java`를 설정한다. 승인된 종목만 `ready`; 승인 전에는 `insufficient_sources`다. 실제 외부 공개 전 브라우저 계약·기준 시각·원문 링크를 확인한다.
+5. 운영 GET은 Java 승인 결과만 조회하며 provider 전환 설정이 필요 없다. 승인된 종목만 `ready`; 승인 전에는 `insufficient_sources`다. 실제 외부 공개 전 브라우저 계약·기준 시각·원문 링크를 확인한다.
 
 ## CAMT 공시가 7일보다 오래됐을 때 (2026-11-24)
 
-새 수집은 `fetched_at`을 갱신하지만 SEC의 `accepted_at`은 바꾸지 않는다. 11월 4일 접수 공시를 11월 24일 수집하면 기본 7일 생성·조회에는 포함되지 않는다. 운영자가 근거 기간을 명시해 시험할 때만 `--app.briefing.operator.lookback-days=30`으로 초안을 생성하고, 승인 결과는 Java 공개 모드에서 `?window=30d`로 조회한다. 기본 `?window=7d`는 이전 공시를 최근 7일 자료로 보이지 않는다. `30d` 결과는 근거 접수일이 7일보다 오래됐으면 `freshness=stale`이다. Python 공개 모드는 기존 7일 계약만 허용한다.
+새 수집은 `fetched_at`을 갱신하지만 SEC의 `accepted_at`은 바꾸지 않는다. 11월 4일 접수 공시를 11월 24일 수집하면 기본 7일 생성·조회에는 포함되지 않는다. 운영자가 근거 기간을 명시해 시험할 때만 `--app.briefing.operator.lookback-days=30`으로 초안을 생성하고, 승인 결과는 Java 공개 모드에서 `?window=30d`로 조회한다. 기본 `?window=7d`는 이전 공시를 최근 7일 자료로 보이지 않는다. `30d` 결과는 근거 접수일이 7일보다 오래됐으면 `freshness=stale`이다. 이전 Python 공개 조회는 제거됐다.
 
 EC2 단일 Compose에서 먼저 원문·청크만 수집하고 DB 본문을 조회할 수 있다. SEC에 식별 가능한 이름과 연락처를 입력하되 그 값을 이 문서나 로그에 남기지 않는다. 원문 저장 경로는 저장소 밖에 두고 실행 사용자 UID로 쓰게 한다. 아래 명령은 외부 모델을 호출하거나 초안을 승인하지 않는다.
 

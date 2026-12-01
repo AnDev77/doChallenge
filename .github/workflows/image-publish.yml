@@ -63,6 +63,11 @@ jobs:
           candidate_compose config --quiet
           candidate_compose up -d --no-build --wait --wait-timeout 240 mysql redis api
           check_candidate
+          # Exercise main(), the prod profile, shared schema and process exit without SEC/model calls.
+          timeout 90s docker compose --project-name shockgraph-ci-candidate -f deploy/candidate/compose.yaml \
+            run --rm --no-deps -e BRIEFING_CHAT_PROVIDER=none api \
+            --spring.main.web-application-type=none > "$RUNNER_TEMP/briefing-nonweb.log" 2>&1
+          echo 'PASS non-web production image started and exited'
           for service in mysql redis api; do
             id="$(candidate_compose ps -q "$service")"
             test -n "$id"

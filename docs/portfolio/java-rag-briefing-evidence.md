@@ -45,3 +45,9 @@ GitHub Actions에서 검증한 이미지를 ECR digest로 게시하고 별도 �
 ## 2026-12-01 Java 전용 공개 경로
 
 Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승인 DB 조회로 통일했다. p.6의 정합성과 p.12의 연결 검증을 저장/해시 승인/공개 HTTP 응답 및 웹 파서 계약에 대조했다. 운영 MySQL에는 문서/청크/초안이 0건이고 모델/SEC 설정도 없음을 확인했다. 코드 시험과 실제 모델·사람 검토 공개는 별도이며, 후자를 완료로 주장하지 않는다. [구조와 검증 기록](../reviews/java-only-publication-runtime-review.md).
+
+
+2026-12-01 실행 보충: Java 105건(실 Redis, 생략 0), 배포 도구 59건과 이미지/전환/복귀 검사를 통과했다. Java 승인 HTTP의 합성 응답을 실제 웹 파서와 공개 웹 빌드의 두 화면에서 확인했다. ECR digest 게시와 SSM 운영 교체, 외부 HTTPS/CORS 인수도 완료했다. 운영 실제 데이터는 아직 없으므로 Gemini 실호출·사람 승인 ready 공개는 미검증이다. [상세 실행 결과](../reviews/java-only-publication-runtime-review.md).
+
+
+2026-12-01 비웹 실증 보충: 실제 수집 시작에서 웹 SecurityConfig의 CORS 의존성 오류를 확인했다. Servlet 조건과 비웹 컨텍스트 종료, 전체 컨텍스트/운영 이미지 시작 회귀를 추가했다. 원격 시험과 실공시 재수집 결과는 별도로 확인한다. p.12의 환경 통합 검증 사례이며 아직 실모델 승인 공개 성공을 뜻하지 않는다. 검색은 [BM25·벡터 후속 범위](../briefing/hybrid-retrieval-next.md)로 계획하고 구현/품질 완료와 구분한다.

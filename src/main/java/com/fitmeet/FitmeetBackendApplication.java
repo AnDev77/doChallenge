@@ -7,6 +7,11 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class FitmeetBackendApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(FitmeetBackendApplication.class, args);
+        var context = SpringApplication.run(FitmeetBackendApplication.class, args);
+        // Operator and ingestion runners finish before run returns; release their DB/broker threads.
+        if ("none".equalsIgnoreCase(context.getEnvironment()
+                .getProperty("spring.main.web-application-type", ""))) {
+            context.close();
+        }
     }
 }
