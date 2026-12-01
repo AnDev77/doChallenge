@@ -1,3 +1,7 @@
+# 2026-12-01 현재 적용 보충
+
+Python BriefingGateway와 내부 토큰 전달은 제거됐다. 아래 p.7/p.8/p.11의 게이트웨이 설명은 과거 구현 대조다. 현재 경로는 Java 승인 DB → 공개 GET이며 [최신 리뷰](../reviews/java-only-publication-runtime-review.md)에 p.6 정합성과 p.12 계약 검증을 기록했다. Compose의 예전 provider 값은 고정 SSM v1/이전 이미지 복귀 호환용이고 새 앱은 읽지 않는다.
+
 # Learner's High 서버 3기: ShockGraph Java 구현 대조표
 
 기준: 2026-11-19 KST, `doChallenge` main의 코드와 시험. 원본은 사용자가 제공한 Viva Republica, *Learner's High 서버 3기 세션자료* PDF 17쪽이다. [2026-10-27 적용 계획](toss-learners-high-server-3-adoption-plan.md)은 당시 제안이며 이 표는 **현재 Java 구현**을 확인하는 용도다. 원본은 기술 문제와 선택지를 소개한다. 아래 코드는 토스의 코드를 이식하거나 동일한 규모를 재현한 결과가 아니라, 그 질문을 우리 요구사항에 맞춰 푼 사례다.

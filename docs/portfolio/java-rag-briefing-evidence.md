@@ -40,3 +40,8 @@ GitHub Actions → OIDC → 고정 SSM 문서 → Java CAMT 원문 수집 → �
 # 2026-11-30 배포 자동화 추가 근거
 
 GitHub Actions에서 검증한 이미지를 ECR digest로 게시하고 별도 수동 SSM workflow로 기존 EC2 API에 적용하는 코드를 추가했다. 신규 SSM 계약 시험 6개를 Windows에서 확인했다. 실제 AWS 역할 생성·ECR push·운영 교체·공개 서비스 인수는 미검증이다. 연구·예측은 첫 배포 범위에서 제외한다. 자세한 절차: ../../deploy/production-release.md.
+
+
+## 2026-12-01 Java 전용 공개 경로
+
+Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승인 DB 조회로 통일했다. p.6의 정합성과 p.12의 연결 검증을 저장/해시 승인/공개 HTTP 응답 및 웹 파서 계약에 대조했다. 운영 MySQL에는 문서/청크/초안이 0건이고 모델/SEC 설정도 없음을 확인했다. 코드 시험과 실제 모델·사람 검토 공개는 별도이며, 후자를 완료로 주장하지 않는다. [구조와 검증 기록](../reviews/java-only-publication-runtime-review.md).

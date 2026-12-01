@@ -1,3 +1,7 @@
+# 현재 공개 경로 — 2026-12-01
+
+React → Java 공개 GET → MySQL의 해시 검증된 승인 초안이다. 이전 Python 게이트웨이와 provider 전환을 제거했다. Java는 공시/RAG, Python은 첫 배포 이후 연구를 소유한다. [최신 검증 리뷰](../reviews/java-only-publication-runtime-review.md)를 따른다. 아래 구조 그림과 경로는 작성 당시 이력이다.
+
 # 현재 설계 (2026-11-17 KST)
 
 사용자 결정: **Java doChallenge가 CAMT 공시 수집·검색·LLM 초안·검토·공개 결과와 Kafka 생산·소비를 소유한다.** Python ShockGarph_AI는 예측·가격 연구를 담당한다. Python #18의 문서 해시·출처·인용·사람 검토 규칙은 Java 구현에 선별 재사용한다. 현재 Java BriefingGateway는 Python 결과를 읽는 이전 구현이며 Java RAG·Kafka 작업은 미구현이다.
