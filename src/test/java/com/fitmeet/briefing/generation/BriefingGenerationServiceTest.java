@@ -122,6 +122,23 @@ class BriefingGenerationServiceTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM briefing_draft", Integer.class)).isZero();
     }
 
+    @Test
+    void summaryMustFitThePublicContractBeforeItIsStored() throws Exception {
+        save("revenue evidence", ACCESSION, "2026-11-17T12:05:00Z");
+        new KeywordReadinessService(jdbc).markPendingReady(10);
+        long id = jdbc.queryForObject("SELECT id FROM rag_chunk", Long.class);
+        assertThatThrownBy(() -> generation((system, input) ->
+                "{\"summary\":\"" + "가".repeat(1001) + "\",\"citation_ids\":[" + id + "]}")
+                .generate("CAMT", "revenue", AS_OF))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("public length limit");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM briefing_draft", Integer.class)).isZero();
+        var accepted = generation((system, input) ->
+                "{\"summary\":\"" + "가".repeat(1000) + "\",\"citation_ids\":[" + id + "]}")
+                .generate("CAMT", "revenue", AS_OF);
+        assertThat(accepted.summary()).hasSize(1000);
+        assertThat(accepted.status()).isEqualTo("DRAFT");
+    }
+
     private BriefingGenerationService generation(BriefingModel model) {
         return new BriefingGenerationService(retriever, drafts, model, new ObjectMapper());
     }
