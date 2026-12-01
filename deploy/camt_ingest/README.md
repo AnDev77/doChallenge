@@ -29,4 +29,4 @@ Actions에서 `CAMT SEC production ingest`를 선택하고 `main`으로 실행�
 
 실행 결과의 `accession`, `accepted_at`, `fetched_at`, `index_status`, `source_url`, `excerpt`를 SEC 원문과 대조한다. `CAMT_INGEST_FAILED:config`면 서버 연락처/파일 권한, `ingest`면 EC2의 SEC 네트워크·Java 이미지/DB·무결성, `evidence`면 준비된 30일 근거·DB를 운영자가 확인한다. 실패 로그에는 비밀값이나 임의 Docker/SQL stderr가 나오지 않는다. SSM 명령의 시간 초과 시 서버 작업 종료를 확인한 뒤 다시 실행한다.
 
-이 결과는 실제 수집과 **원문 청크 본문 확인**의 증거다. `BRIEFING_PUBLIC_PROVIDER=java`와 명시적 `?window=30d` 생성·승인 경로는 별도 PR #37·#38 및 사람 검토가 필요하다. 해당 PR이 병합돼도 수집 결과만으로 공개 브리핑을 `ready`로 바꾸지 않는다. 첫 실제 운영 실행 후에만 정기 스케줄을 추가한다. SSM 문서 명령을 바꾸려면 새 버전·해시·IAM 범위를 다시 검토한다.
+이 결과는 실제 수집과 **원문 청크 본문 확인**의 증거다. Java 공개 조회는 기본 경로이며, 명시적 `?window=30d` 생성·승인에는 원문과 대조한 사람 검토가 필요하다. 해당 PR이 병합돼도 수집 결과만으로 공개 브리핑을 `ready`로 바꾸지 않는다. 첫 실제 운영 실행 후에만 정기 스케줄을 추가한다. SSM 문서 명령을 바꾸려면 새 버전·해시·IAM 범위를 다시 검토한다.

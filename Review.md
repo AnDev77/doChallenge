@@ -1,3 +1,7 @@
+## 2026-12-01 Java 전용 공개와 ECR 운영 검증
+
+[변경 구조·선택 이유·시험·운영 점검·미검증 범위·Learner's High 대조](docs/reviews/java-only-publication-runtime-review.md)를 현재 리뷰로 사용한다. 아래 Python 연결 기록은 과거 이력이다.
+
 # Review: 공개 브리핑 조회를 Python 내부 서비스와 연결
 
 ## 2026-11-30 최초 인프라와 운영 배포 경로 정리

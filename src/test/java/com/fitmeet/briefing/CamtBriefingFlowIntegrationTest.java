@@ -18,6 +18,7 @@ import com.fitmeet.briefing.retrieval.KeywordReadinessService;
 import com.fitmeet.instruments.InstrumentCatalog;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -57,8 +58,8 @@ class CamtBriefingFlowIntegrationTest {
             calls.incrementAndGet();
             return "{\"summary\":\"공시의 매출 관련 내용을 확인했다.\",\"citation_ids\":[" + chunkId + "]}";
         }, new ObjectMapper());
-        var mvc = MockMvcBuilders.standaloneSetup(new BriefingController(null,
-                new JavaBriefingPublication(drafts, new ObjectMapper()), "java")).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new BriefingController(
+                new JavaBriefingPublication(drafts, new ObjectMapper()), new InstrumentCatalog())).build();
 
         assertThatThrownBy(() -> generator.generate("CAMT", "revenue", Instant.now()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("No eligible evidence");
@@ -99,10 +100,10 @@ class CamtBriefingFlowIntegrationTest {
             modelCalls.incrementAndGet();
             return "{\"summary\":\"공시의 매출 관련 내용을 확인했다.\",\"citation_ids\":[" + chunkId + "]}";
         }, new ObjectMapper());
-        var mvc = MockMvcBuilders.standaloneSetup(new BriefingController(null,
-                new JavaBriefingPublication(drafts, new ObjectMapper()), "java")).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new BriefingController(
+                new JavaBriefingPublication(drafts, new ObjectMapper()), new InstrumentCatalog())).build();
 
-        assertThat(new InstrumentCatalog("java").list().getFirst().briefing()).isTrue();
+        assertThat(new InstrumentCatalog().list().getFirst().briefing()).isTrue();
         mvc.perform(get("/api/v1/briefings/CAMT").param("window", "7d"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("insufficient_sources"));
         var draft = generator.generate("CAMT", "revenue", Instant.now());
@@ -110,12 +111,17 @@ class CamtBriefingFlowIntegrationTest {
                 .andExpect(jsonPath("$.status").value("insufficient_sources"));
 
         drafts.approve(draft.id(), draft.contentSha256(), "synthetic-operator");
-        mvc.perform(get("/api/v1/briefings/CAMT").param("window", "7d"))
+        var response = mvc.perform(get("/api/v1/briefings/CAMT").param("window", "7d"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ready"))
                 .andExpect(jsonPath("$.summary[0].text").value("공시의 매출 관련 내용을 확인했다."))
                 .andExpect(jsonPath("$.summary[0].citation_ids[0]").value(Long.toString(chunkId)))
-                .andExpect(jsonPath("$.citations[0].url").value(filing.sourceUrl().toString()));
+                .andExpect(jsonPath("$.citations[0].url").value(filing.sourceUrl().toString()))
+                .andReturn().getResponse().getContentAsByteArray();
+        // Synthetic fixture exported from the real DB approval + HTTP path for the web parser check.
+        var fixtures = Path.of("build/contract-fixtures");
+        Files.createDirectories(fixtures);
+        Files.write(fixtures.resolve("java-approved-camt.synthetic.json"), response);
         assertThat(modelCalls).hasValue(1); // The public GET never performs a model call.
     }
 }

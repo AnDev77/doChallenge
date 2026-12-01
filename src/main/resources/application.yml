@@ -44,7 +44,6 @@ server:
 
 app:
   briefing:
-    public-provider: ${BRIEFING_PUBLIC_PROVIDER:python}
     ingestion:
       run-once: false
       user-agent: ${SEC_USER_AGENT:}
@@ -55,8 +54,6 @@ app:
         - symbol: CAMT
           cik: '0001109138'
           forms: [6-K, 6-K/A, 20-F, 20-F/A]
-    upstream-origin: ${BRIEFING_UPSTREAM_ORIGIN:}
-    internal-token: ${BRIEFING_INTERNAL_TOKEN:}
   mail:
     from: ${MAIL_FROM:}
   jwt:

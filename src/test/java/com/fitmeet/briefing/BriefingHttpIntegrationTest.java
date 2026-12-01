@@ -21,8 +21,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("integration")
 @TestPropertySource(properties = {
         "app.auth.allowed-origins=https://shockgraph-web.vercel.app",
-        "app.briefing.upstream-origin=",
-        "app.briefing.internal-token="
+        // A stale server setting must never reactivate the retired Python path.
+        "app.briefing.public-provider=python"
 })
 class BriefingHttpIntegrationTest {
     private static final String PATH = "/api/v1/briefings/CAMT";
@@ -31,14 +31,18 @@ class BriefingHttpIntegrationTest {
     @Autowired MockMvc mvc;
 
     @Test
-    void anonymousReadReturnsHonestDisabledStateAndNoStore() throws Exception {
+    void anonymousReadUsesJavaWithoutProviderConfigurationAndNoStore() throws Exception {
         mvc.perform(get(PATH).header("Origin", WEB).param("window", "7d"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", WEB))
                 .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(jsonPath("$.symbol").value("CAMT"))
-                .andExpect(jsonPath("$.status").value("pending"));
-        mvc.perform(get(PATH).param("window", "30d")).andExpect(status().isBadRequest());
+                .andExpect(jsonPath("$.status").value("insufficient_sources"))
+                .andExpect(jsonPath("$.summary").doesNotExist());
+        mvc.perform(get(PATH).param("window", "30d"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("insufficient_sources"));
+        mvc.perform(get(PATH).param("window", "90d")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/briefings/UNKNOWN")).andExpect(status().isBadRequest());
         mvc.perform(post(PATH)).andExpect(status().isUnauthorized());
     }

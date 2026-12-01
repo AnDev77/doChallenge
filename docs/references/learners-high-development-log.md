@@ -54,3 +54,8 @@
 # 2026-11-30 이미지 게시와 SSM 운영 배포
 
 p.12의 전환 검증 질문을 게시/운영 권한 분리, digest/커밋 입력 검증, 고정 SSM 문서/해시, 기존 API 복귀 경계에 연결했다. deploy/production_release.py와 test_production_release.py, image-publish.yml/production-deploy.yml을 함께 읽는다. 신규 계약 6개 성공이며 Linux CI와 실제 AWS/DB/공개 인수는 별도다. ECR/OIDC가 원본 기술이라고 주장하지 않는다.
+
+
+## 2026-12-01 Java 전용 공개 경로
+
+Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승인 DB 조회로 통일했다. p.6의 정합성과 p.12의 연결 검증을 저장/해시 승인/공개 HTTP 응답 및 웹 파서 계약에 대조했다. 운영 MySQL에는 문서/청크/초안이 0건이고 모델/SEC 설정도 없음을 확인했다. 코드 시험과 실제 모델·사람 검토 공개는 별도이며, 후자를 완료로 주장하지 않는다. [구조와 검증 기록](../reviews/java-only-publication-runtime-review.md).

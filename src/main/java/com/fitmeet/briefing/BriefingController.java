@@ -1,7 +1,7 @@
 package com.fitmeet.briefing;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.springframework.beans.factory.annotation.Value;
+import com.fitmeet.instruments.InstrumentCatalog;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,30 +11,23 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class BriefingController {
-    private final BriefingGateway gateway;
     private final JavaBriefingPublication javaPublication;
-    private final boolean useJava;
+    private final InstrumentCatalog instruments;
 
-    public BriefingController(BriefingGateway gateway, JavaBriefingPublication javaPublication,
-                              @Value("${app.briefing.public-provider:python}") String provider) {
-        if (!provider.equals("python") && !provider.equals("java")) {
-            throw new IllegalArgumentException("Unsupported public briefing provider");
-        }
-        this.gateway = gateway;
+    public BriefingController(JavaBriefingPublication javaPublication, InstrumentCatalog instruments) {
         this.javaPublication = javaPublication;
-        this.useJava = provider.equals("java");
+        this.instruments = instruments;
     }
 
     @GetMapping("/api/v1/briefings/{symbol}")
     public ResponseEntity<ObjectNode> lookup(
             @PathVariable String symbol, @RequestParam(defaultValue = "7d") String window
     ) {
-        if ((!"7d".equals(window) && !(useJava && "30d".equals(window)))
-                || !BriefingGateway.SYMBOLS.contains(symbol)) {
+        if ((!"7d".equals(window) && !"30d".equals(window))
+                || instruments.list().stream().noneMatch(instrument -> instrument.symbol().equals(symbol))) {
             return ResponseEntity.badRequest().build();
         }
-        ObjectNode result = useJava ? javaPublication.lookup(symbol, "30d".equals(window) ? 30 : 7)
-                : gateway.lookup(symbol);
+        ObjectNode result = javaPublication.lookup(symbol, "30d".equals(window) ? 30 : 7);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
     }
 }
