@@ -29,3 +29,11 @@ ECR `shockgraph-java`, `shockgraph-production-release` 스택, `ShockGraph-Deplo
 ## Learner's High 대조
 
 DB/Storage p.6의 정합성 질문을 승인 해시와 공개 본문 일치에, 테스트·마이그레이션 p.12의 연결 검증을 Java 저장→승인→GET→웹 파서 계약과 digest 배포에 적용했다. Network p.7/MSA p.8에 대조했던 Python 게이트웨이는 제거했다. CI의 합성 검증과 운영의 실제 자료·모델·사람 검토는 별도로 기록한다. 변경 기록과 포트폴리오 근거는 각각 `docs/references/learners-high-development-log.md`, `docs/portfolio/java-rag-briefing-evidence.md`에 갱신한다.
+
+## 실행 결과 보충
+
+- Java 전체 105건은 실패/오류/생략 0이며 실제 Redis와 JAR 검사를 포함한다. 배포 도구 59건, 격리 컨테이너, Blue/Green 전환/복귀 검사도 통과했다. 초기 HTTP 보안 시험이 RAG 테이블을 만들지 않는 integration 프로필의 실제 저장소를 조회해 실패했다. 해당 보안 시험은 저장 계층을 모의하고 실제 저장/승인 정합성은 별도 H2 흐름 시험으로 확인하도록 수정했다.
+- Java 승인 HTTP 시험이 만든 합성 응답 artifact를 웹의 실제 parseBriefing에 통과시켰다. 공개 웹 빌드의 데스크톱(1440)/모바일(390)에서 합성 응답의 요약, SEC 링크, 저장 사본의 새로고침 후 보존을 확인했다. 실제 모델 호출이나 운영 승인 데이터 검증으로 계산하지 않는다.
+- 병합 소스 `227f6def19bf080ce78525c161fd2aae196e5859`의 검사 이미지를 ECR digest `sha256:382f1d84280d9b26a606438ef425a79a023a8e178d389c11a8b17c13b6956330`로 게시하고 운영 API를 교체했다. [게시 실행](https://github.com/AnDev77/doChallenge/actions/runs/46583459823), [배포 실행](https://github.com/AnDev77/doChallenge/actions/runs/46583915290)이 성공했다. MySQL/Redis 컨테이너 ID/시작 시각은 보존됐다. DB 백업은 만들었으나 복원 시험은 하지 않았다.
+- 첫 외부 검사는 443의 단일 IP 제한으로 실패했다. 사용자 승인 후 보안 그룹의 TCP 443만 전체 IPv4에 허용하고 동일 인수를 재실행해 성공했다. SSH/DB/Redis 규칙은 바꾸지 않았다. 외부 HTTPS/QQQ/SPY JSON/CORS/쓰기 사전 요청을 확인했다. 실제 웹→Java 연결은 두 화면에서 CAMT의 자료 부족 안내까지 확인했으며 네트워크 대체를 사용하지 않았다.
+- Gemini 사용을 선택했다. 운영자 전용 `/home/ubuntu/.config/shockgraph/briefing.env`를 ubuntu/600 권한으로 준비했다. 키/SEC 연락처 입력, 실공시 수집, 실제 모델 생성, 사람의 원문 대조 승인과 ready 본문 인수는 남아 있다.
