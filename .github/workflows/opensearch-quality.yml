@@ -1,0 +1,43 @@
+name: OpenSearch retrieval quality
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENSEARCH_TEST_URL: http://localhost:19200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Start isolated search engine
+        run: docker compose -p shockgraph-search-ci -f deploy/search/compose.yaml up -d --wait --wait-timeout 300
+      - name: Real BM25, vector, RRF and source-integrity tests
+        run: bash ./gradlew opensearchTest --no-daemon
+      - name: Require executed tests with no skips
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          roots = [ET.parse(p).getroot() for p in glob.glob('build/test-results/opensearchTest/TEST-*.xml')]
+          assert roots
+          totals = {k: sum(int(r.get(k, 0)) for r in roots) for k in ('tests','failures','errors','skipped')}
+          assert totals['tests'] >= 3 and totals['failures'] == totals['errors'] == totals['skipped'] == 0
+          print(totals)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: opensearch-integration-evidence
+          path: |
+            build/test-results/opensearchTest
+            build/reports/tests/opensearchTest
+      - name: Stop isolated engine
+        if: always()
+        run: docker compose -p shockgraph-search-ci -f deploy/search/compose.yaml down --volumes

@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fitmeet.briefing.publication.BriefingDraftService;
 import com.fitmeet.briefing.publication.BriefingDraftService.Draft;
-import com.fitmeet.briefing.retrieval.EvidenceRetriever;
+import com.fitmeet.briefing.retrieval.EvidenceSearch;
 import com.fitmeet.briefing.retrieval.EvidenceRetriever.Evidence;
 import java.io.IOException;
 import java.time.Instant;
@@ -32,12 +32,12 @@ public class BriefingGenerationService {
             integer chunk IDs from the supplied evidence). No markdown, commentary or other fields.
             """;
     private static final int MAX_RESPONSE_CHARS = 8192;
-    private final EvidenceRetriever retriever;
+    private final EvidenceSearch retriever;
     private final BriefingDraftService drafts;
     private final BriefingModel model;
     private final ObjectMapper mapper;
 
-    public BriefingGenerationService(EvidenceRetriever retriever, BriefingDraftService drafts,
+    public BriefingGenerationService(EvidenceSearch retriever, BriefingDraftService drafts,
                                      BriefingModel model, ObjectMapper mapper) {
         this.retriever = retriever;
         this.drafts = drafts;
@@ -59,8 +59,8 @@ public class BriefingGenerationService {
         // No DB transaction spans an external, possibly slow and billable model call.
         String raw = model.complete(INSTRUCTION, evidenceInput(symbol, query, snapshot, evidence));
         Parsed parsed = parse(raw, evidence);
-        // create rechecks cited IDs against the as-of retrieval before committing.
-        return drafts.create(symbol, query, snapshot, parsed.summary(), parsed.citationIds(), lookbackDays);
+        // Recheck the exact supplied evidence in MySQL, without a second external search/model call.
+        return drafts.createFromEvidence(symbol, snapshot, parsed.summary(), parsed.citationIds(), lookbackDays, evidence);
     }
 
     private String evidenceInput(String symbol, String query, Instant asOf, List<Evidence> evidence) {
