@@ -1,0 +1,17 @@
+# Isolated local/CI evaluation only. Never merge into production compose.yaml.
+services:
+  opensearch:
+    image: opensearchproject/opensearch:3.10.0
+    environment:
+      discovery.type: single-node
+      node.store.allow_mmap: 'false'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+      DISABLE_SECURITY_PLUGIN: 'true'
+      OPENSEARCH_JAVA_OPTS: '-Xms512m -Xmx512m'
+    ports: ['127.0.0.1:19200:9200']
+    mem_limit: 2g
+    healthcheck:
+      test: ['CMD-SHELL', 'curl --fail --silent http://localhost:9200/_cluster/health > /dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 60

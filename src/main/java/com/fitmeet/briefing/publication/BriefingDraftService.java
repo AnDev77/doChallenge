@@ -1,6 +1,7 @@
 package com.fitmeet.briefing.publication;
 
-import com.fitmeet.briefing.retrieval.EvidenceRetriever;
+import com.fitmeet.briefing.retrieval.EvidenceSearch;
+import com.fitmeet.briefing.retrieval.EligibleEvidenceStore;
 import com.fitmeet.briefing.retrieval.EvidenceRetriever.Evidence;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -25,23 +26,37 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BriefingDraftService {
     private final JdbcTemplate jdbc;
-    private final EvidenceRetriever retriever;
+    private final EvidenceSearch retriever;
     private final Clock clock = Clock.systemUTC();
 
-    public BriefingDraftService(JdbcTemplate jdbc, EvidenceRetriever retriever) {
+    public BriefingDraftService(JdbcTemplate jdbc, EvidenceSearch retriever) {
         this.jdbc = jdbc;
         this.retriever = retriever;
     }
 
     /** Select citations only from the same bounded, as-of retrieval that supplied the draft. */
-    @Transactional
     public Draft create(String symbol, String query, Instant asOf, String summary, List<Long> citedChunkIds) {
         return create(symbol, query, asOf, summary, citedChunkIds, 7);
     }
 
-    @Transactional
     public Draft create(String symbol, String query, Instant asOf, String summary, List<Long> citedChunkIds,
                         int lookbackDays) {
+        if (asOf == null) throw new IllegalArgumentException("Missing as-of time");
+        var snapshot = asOf.truncatedTo(ChronoUnit.MICROS);
+        var candidates = retriever.search(symbol, query, snapshot, lookbackDays, 8);
+        return createFromEvidence(symbol, snapshot, summary, citedChunkIds, lookbackDays, candidates);
+    }
+
+    /** JDBC transaction starts only after retrieval and generation have completed. */
+    public Draft createFromEvidence(String symbol, Instant asOf, String summary, List<Long> citedChunkIds,
+                                    int lookbackDays, List<Evidence> supplied) {
+        var transaction = new org.springframework.transaction.support.TransactionTemplate(
+                new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource()));
+        return transaction.execute(status -> persist(symbol, asOf, summary, citedChunkIds, lookbackDays, supplied));
+    }
+
+    private Draft persist(String symbol, Instant asOf, String summary, List<Long> citedChunkIds,
+                          int lookbackDays, List<Evidence> supplied) {
         if (summary == null || summary.isBlank() || summary.length() > 4000
                 || citedChunkIds == null || citedChunkIds.isEmpty() || citedChunkIds.size() > 8
                 || citedChunkIds.stream().anyMatch(id -> id == null || id <= 0)
@@ -51,10 +66,12 @@ public class BriefingDraftService {
         if (asOf == null) throw new IllegalArgumentException("Missing as-of time");
         if (lookbackDays < 1 || lookbackDays > 365) throw new IllegalArgumentException("Invalid lookback days");
         Instant snapshot = asOf.truncatedTo(ChronoUnit.MICROS); // MySQL DATETIME(6) precision.
-        var candidates = retriever.search(symbol, query, snapshot, lookbackDays, 8);
+        if (supplied == null || supplied.isEmpty() || supplied.size() > 8)
+            throw new IllegalArgumentException("Invalid supplied evidence");
+        var candidates = new EligibleEvidenceStore(jdbc).load(symbol, snapshot, lookbackDays, citedChunkIds, 8);
         var cited = new ArrayList<Evidence>();
         for (long id : citedChunkIds) {
-            cited.add(candidates.stream().filter(e -> e.chunkId() == id).findFirst()
+            cited.add(candidates.stream().filter(e -> e.chunkId() == id && supplied.contains(e)).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Citation outside retrieved evidence")));
         }
         cited.sort(Comparator.comparingLong(Evidence::chunkId));

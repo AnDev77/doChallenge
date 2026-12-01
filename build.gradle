@@ -44,7 +44,15 @@ dependencies {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags 'opensearch' }
+}
+
+tasks.register('opensearchTest', Test) {
+    description = 'Real isolated OpenSearch integration; requires OPENSEARCH_TEST_URL.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'opensearch' }
+    shouldRunAfter tasks.named('test')
 }
 
 tasks.named('compileTestJava') {

@@ -56,7 +56,8 @@ public class BriefingOperatorRunner implements ApplicationRunner {
                 String query = required("app.briefing.operator.query");
                 int lookbackDays = Integer.parseInt(environment.getProperty(
                         "app.briefing.operator.lookback-days", "7"));
-                Draft draft = generation.generate(symbol, query, Instant.now(), lookbackDays);
+                Instant asOf = Instant.parse(environment.getProperty("app.briefing.operator.as-of", Instant.now().toString()));
+                Draft draft = generation.generate(symbol, query, asOf, lookbackDays);
                 out.println("Created DRAFT " + draft.id() + "; inspect it before approval");
             }
             case "inspect" -> {

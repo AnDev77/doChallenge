@@ -139,6 +139,20 @@ class BriefingGenerationServiceTest {
         assertThat(accepted.status()).isEqualTo("DRAFT");
     }
 
+    @Test
+    void citationInsertFailureRollsBackTheDraftRow() throws Exception {
+        save("revenue evidence", ACCESSION, "2026-11-17T12:05:00Z");
+        new KeywordReadinessService(jdbc).markPendingReady(10);
+        long id = jdbc.queryForObject("SELECT id FROM rag_chunk", Long.class);
+        jdbc.execute("ALTER TABLE briefing_draft_evidence ADD CONSTRAINT reject_test_citation CHECK (chunk_id < 0)");
+        assertThatThrownBy(() -> generation((system, input) ->
+                "{\"summary\":\"매출 근거를 확인했습니다\",\"citation_ids\":[" + id + "]}")
+                .generate("CAMT", "revenue", AS_OF))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM briefing_draft", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM briefing_draft_evidence", Integer.class)).isZero();
+    }
+
     private BriefingGenerationService generation(BriefingModel model) {
         return new BriefingGenerationService(retriever, drafts, model, new ObjectMapper());
     }

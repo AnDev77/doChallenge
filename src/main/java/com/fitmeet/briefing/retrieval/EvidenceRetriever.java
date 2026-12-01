@@ -11,10 +11,12 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 /** Bounded lexical retrieval baseline. Only keyword-ready, available SEC versions are returned. */
 @Service
-public class EvidenceRetriever {
+@ConditionalOnProperty(name = "app.briefing.search.provider", havingValue = "like", matchIfMissing = true)
+public class EvidenceRetriever implements EvidenceSearch {
     private static final Pattern SYMBOL = Pattern.compile("[A-Z][A-Z0-9.]{0,11}");
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]{2,}");
     private static final int CANDIDATE_LIMIT = 512;
