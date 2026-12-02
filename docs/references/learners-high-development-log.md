@@ -77,3 +77,9 @@ Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승�
 2026-12-01 OpenSearch 구현: 사용자가 검색 엔진을 확정했다. Java BM25/vector/RRF, 시점별 불변 색인, DB 근거 재검증과 생성-저장 트랜잭션 분리, 실제 엔진 CI를 추가했다. p.6/p.12/p.13 적용 범위다. 코드 추가와 CI 실행 결과·Gemini 실제 의미 검색 품질·운영 배치를 구분하며 현재 후자는 미검증이다. 상세는 docs/briefing/opensearch-operator-runbook.md.
 
 2026-12-01 OpenSearch 첫 원격 결과: 실제 OpenSearch 3.10.0 CI(46610173764)에서 3건, 실패/오류/생략 0건을 확인했다. BM25의 기존 512개 밖 근거 회수, 합성 벡터/RRF→미승인 Java 초안, 원문 변조/준비 중 수정본 차단이다. 실제 임베딩 품질·운영 배치는 검증하지 않았다. Spring 전략 선택과 인용 INSERT 실패 시 초안 롤백 회귀도 추가해 최종 CI에서 확인한다.
+
+2026-12-02: 로컬 우선 개발 원칙을 AGENTS에 기록했다. Windows 한글 경로의 Gradle 인수 인코딩과 Java 21 Mockito attach 설정을 수정해 관련 12개 시험·JAR을 로컬에서 통과했다. p.12 환경 검증 사례다. Ubuntu Docker에서 실제 Redis/OpenSearch 전체 시험은 현재 셸의 WSL E_ACCESSDENIED로 미실행이다. Gemini 99/184청크 이후 429에 대한 bounded retry 코드는 시험했으나 실자료 재색인·초안 생성 성공은 아직 없다(p.13). Review.md 및 deploy/local/verify.sh를 참조한다.
+
+2026-12-02 로컬 실엔진 보충: 사용자가 실행한 Ubuntu 검증은 Redis/OpenSearch 준비 이후 gradlew의 CRLF로 시험 시작 전에 실패했다. .gitattributes로 gradlew/셸 LF를 고정하고 기존 파일도 정상화했다. 이후 Windows Java가 Ubuntu loopback의 Redis/OpenSearch를 사용한 전체 test 114건과 opensearchTest 및 JAR이 성공했다(work/tools/local-full-validation.log). JUnit 개별 합계와 로컬 Docker 이미지 빌드 결과를 확인한 뒤 push한다. 이 기록은 아직 로컬 이미지 빌드/CI/실자료 재생성 성공을 뜻하지 않는다(p.12 환경 재현).
+
+2026-12-02 로컬 최종 검증: Ubuntu Docker의 build/local-validation.log에서 LOCAL_VALIDATION_PASSED를 확인했다. Java 114건·실제 OpenSearch 3건 모두 실패/오류/생략 0, JAR과 shockgraph-api:local-validation 이미지 빌드 성공이다. 로컬 manifest list sha256:9a999b118d0959394940a0374f603057a8503312e28e69b96b77c6ce943fad2f. Windows 동일 시험·JAR도 통과했다. p.12의 환경 연결을 로컬에서 추가 실증했다. CI/ECR 게시·운영 재색인·Gemini 초안 생성은 다음 단계이며 성공으로 선기록하지 않는다.

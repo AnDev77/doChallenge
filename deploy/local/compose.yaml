@@ -1,0 +1,11 @@
+# Add to deploy/search/compose.yaml for isolated local validation.
+services:
+  redis:
+    image: redis:7.4-alpine
+    ports: ['127.0.0.1:6379:6379']
+    mem_limit: 128m
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 2s
+      retries: 20

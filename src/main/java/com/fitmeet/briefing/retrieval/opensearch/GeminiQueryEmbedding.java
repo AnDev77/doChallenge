@@ -13,11 +13,18 @@ import java.util.List;
 public final class GeminiQueryEmbedding implements QueryEmbedding {
     private final String key;
     private final ObjectMapper mapper;
-    private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-    public GeminiQueryEmbedding(String key, ObjectMapper mapper) { this.key = key; this.mapper = mapper; }
+    private final HttpClient client;
+    private final Pause pause;
+    @FunctionalInterface interface Pause { void sleep(long millis) throws InterruptedException; }
+    public GeminiQueryEmbedding(String key, ObjectMapper mapper) {
+        this(key, mapper, HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build(), Thread::sleep);
+    }
+    GeminiQueryEmbedding(String key, ObjectMapper mapper, HttpClient client, Pause pause) {
+        this.key = key; this.mapper = mapper; this.client = client; this.pause = pause;
+    }
     public String model() { return "gemini-embedding-001"; }
     public int dimensions() { return 768; }
-    public float[] embed(String text, boolean document) {
+    public synchronized float[] embed(String text, boolean document) {
         if (key == null || key.isBlank()) throw new IllegalStateException("Gemini embedding key is missing");
         if (text == null || text.isBlank() || text.length() > 1600) throw new IllegalArgumentException("Invalid embedding input");
         try {
@@ -27,10 +34,16 @@ public final class GeminiQueryEmbedding implements QueryEmbedding {
                     + model() + ":embedContent")).timeout(Duration.ofSeconds(30))
                     .header("x-goog-api-key", key).header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(body))).build();
-            var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            byte[] bytes;
-            try (var input = response.body()) { bytes = input.readNBytes(131073); }
-            if (response.statusCode() != 200) throw new IllegalStateException("Gemini embedding HTTP " + response.statusCode());
+            byte[] bytes = null;
+            for (int attempt = 0; attempt < 3; attempt++) {
+                // Bound this single operator's request rate; this is not a distributed quota limiter.
+                pause.sleep(attempt == 0 ? 1000 : 60000);
+                var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+                try (var input = response.body()) { bytes = input.readNBytes(131073); }
+                if (response.statusCode() == 200) break;
+                if (response.statusCode() != 429 || attempt == 2)
+                    throw new IllegalStateException("Gemini embedding HTTP " + response.statusCode());
+            }
             if (bytes.length > 131072) throw new IllegalStateException("Embedding response too large");
             var values = mapper.readTree(bytes).path("embedding").path("values");
             if (!values.isArray() || values.size() != dimensions()) throw new IllegalStateException("Embedding dimension mismatch");
