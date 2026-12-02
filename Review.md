@@ -330,3 +330,16 @@
 - Learner's High 대조: p.6의 DB/파생 색인 정합성, p.12의 실제 서비스 연결 회귀, p.13의 모델 품질/형식/비용 분리 질문을 적용한다. BM25/RRF 구현을 원본에서 가져왔다고 주장하지 않는다.
 
 2026-12-01 OpenSearch 첫 원격 결과: 실제 OpenSearch 3.10.0 CI(46610173764)에서 3건, 실패/오류/생략 0건을 확인했다. BM25의 기존 512개 밖 근거 회수, 합성 벡터/RRF→미승인 Java 초안, 원문 변조/준비 중 수정본 차단이다. 실제 임베딩 품질·운영 배치는 검증하지 않았다. Spring 전략 선택과 인용 INSERT 실패 시 초안 롤백 회귀도 추가해 최종 CI에서 확인한다.
+
+## 2026-12-02 로컬 우선 개발 및 Windows 시험 환경 수정
+
+- 사용자 지시로 로컬 구현/빌드/필요 시험→push/PR/CI→ECR digest/SSM 배포를 AGENTS.md에 고정했다. 운영 콘솔의 즉석 실행기로 제품 개발을 대체하지 않는다.
+- Windows 한글 경로에서 Gradle 작업자 실행 인수 파일과 OS 실행기의 인코딩 불일치로 ClassNotFoundException이 발생했다. Gradle 데몬은 file.encoding=COMPAT, Java 소스/시험은 UTF-8로 설정했다. Java 21 Mockito의 동적 attach 실패는 공식 권장 방식의 시작 시 javaagent로 해결했다.
+- 관련 시험 12개와 실행 JAR이 로컬에서 통과했다(로컬 로그: 작업 공간 work/tools/local-test-portable.log). 실제 Redis/OpenSearch 전체 시험과 Docker 이미지 빌드는 아직 통과하지 않았다. WSL 3.0.5 설치는 확인했으나 현재 실행 셸은 배포판 접근에서 E_ACCESSDENIED다. 사용자는 Ubuntu 안의 Docker 설치를 확인했다.
+- 실제 운영 임베딩은 184청크 중 99청크 저장 후 HTTP 429로 중단됐다. 뒤의 단일 호출은 성공했다. Java 호출 간격 1초, HTTP 429에만 최대 2회/60초 간격 재시도를 추가하고 시험했다. 공급자 일일 한도를 해결하거나 분산 제한을 구현했다고 주장하지 않는다. 미완성 색인은 ready가 아니며 초안 승인/공개를 실행하지 않았다.
+- deploy/local/verify.ps1 및 verify.sh는 격리 Redis/OpenSearch, 전체 Java/검색 시험·생략 0 검사와 선택/필수 로컬 이미지 빌드를 연결한다. Ubuntu 스크립트는 고정 Java/Gradle 컨테이너를 사용한다. 배포 전 실제 실행 결과를 확인한다.
+- Learner's High 대조: p.12 환경·실연결 검증과 p.13 형식·실자료 품질 구분을 적용했다. 로컬 단위/DB 시험 성공을 전체 통합/운영 품질 성공으로 표현하지 않는다. BM25/RRF 및 Windows 인코딩 해결법을 원본의 구현으로 귀속하지 않는다.
+
+2026-12-02 로컬 실엔진 보충: 사용자가 실행한 Ubuntu 검증은 Redis/OpenSearch 준비 이후 gradlew의 CRLF로 시험 시작 전에 실패했다. .gitattributes로 gradlew/셸 LF를 고정하고 기존 파일도 정상화했다. 이후 Windows Java가 Ubuntu loopback의 Redis/OpenSearch를 사용한 전체 test 114건과 opensearchTest 및 JAR이 성공했다(work/tools/local-full-validation.log). JUnit 개별 합계와 로컬 Docker 이미지 빌드 결과를 확인한 뒤 push한다. 이 기록은 아직 로컬 이미지 빌드/CI/실자료 재생성 성공을 뜻하지 않는다(p.12 환경 재현).
+
+2026-12-02 로컬 최종 검증: Ubuntu Docker의 build/local-validation.log에서 LOCAL_VALIDATION_PASSED를 확인했다. Java 114건·실제 OpenSearch 3건 모두 실패/오류/생략 0, JAR과 shockgraph-api:local-validation 이미지 빌드 성공이다. 로컬 manifest list sha256:9a999b118d0959394940a0374f603057a8503312e28e69b96b77c6ce943fad2f. Windows 동일 시험·JAR도 통과했다. p.12의 환경 연결을 로컬에서 추가 실증했다. CI/ECR 게시·운영 재색인·Gemini 초안 생성은 다음 단계이며 성공으로 선기록하지 않는다.

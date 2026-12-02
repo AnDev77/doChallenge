@@ -14,12 +14,14 @@ java {
 }
 
 configurations {
+    mockitoAgent
     compileOnly {
         extendsFrom annotationProcessor
     }
 }
 
 dependencies {
+    mockitoAgent('org.mockito:mockito-core') { transitive = false }
     implementation 'org.jsoup:jsoup:1.23.2'
     implementation platform('org.springframework.ai:spring-ai-bom:1.1.8')
     implementation 'org.springframework.ai:spring-ai-model'
@@ -41,6 +43,16 @@ dependencies {
     runtimeOnly 'com.h2database:h2'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    inputs.files(configurations.mockitoAgent).withPropertyName('mockitoAgent').withNormalizer(ClasspathNormalizer)
+    doFirst { jvmArgs "-javaagent:${configurations.mockitoAgent.singleFile}" }
+    systemProperty 'file.encoding', 'UTF-8'
 }
 
 tasks.named('test') {
