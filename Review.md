@@ -343,3 +343,13 @@
 2026-12-02 로컬 실엔진 보충: 사용자가 실행한 Ubuntu 검증은 Redis/OpenSearch 준비 이후 gradlew의 CRLF로 시험 시작 전에 실패했다. .gitattributes로 gradlew/셸 LF를 고정하고 기존 파일도 정상화했다. 이후 Windows Java가 Ubuntu loopback의 Redis/OpenSearch를 사용한 전체 test 114건과 opensearchTest 및 JAR이 성공했다(work/tools/local-full-validation.log). JUnit 개별 합계와 로컬 Docker 이미지 빌드 결과를 확인한 뒤 push한다. 이 기록은 아직 로컬 이미지 빌드/CI/실자료 재생성 성공을 뜻하지 않는다(p.12 환경 재현).
 
 2026-12-02 로컬 최종 검증: Ubuntu Docker의 build/local-validation.log에서 LOCAL_VALIDATION_PASSED를 확인했다. Java 114건·실제 OpenSearch 3건 모두 실패/오류/생략 0, JAR과 shockgraph-api:local-validation 이미지 빌드 성공이다. 로컬 manifest list sha256:9a999b118d0959394940a0374f603057a8503312e28e69b96b77c6ce943fad2f. Windows 동일 시험·JAR도 통과했다. p.12의 환경 연결을 로컬에서 추가 실증했다. CI/ECR 게시·운영 재색인·Gemini 초안 생성은 다음 단계이며 성공으로 선기록하지 않는다.
+
+## 2026-12-02 OpenSearch 실공시·Gemini 초안 인수
+
+- 로컬 Windows/Ubuntu에서 Java114·실제 OpenSearch3건, 실패/오류/생략0 및 JAR·Docker 이미지 빌드가 성공한 뒤 #47을 push·검사·병합했다. main 219338489696aac44625996629700168999b049e, ECR sha256:1b81eb91a3b385cdaa64a5762bbe0377942fb1222311d28e5ecd51f648e5df06. 게시46821969726, 기존 SSM 운영 배포/외부 HTTPS46822524907 성공.
+- 배포한 같은 digest의 Java 비웹 명령으로 실제 CAMT 공시184청크 전체의 gemini-embedding-001/768차원 색인에 성공했다. 새 고정 세대 sg-briefing-camt-20261202061148, asOf 2026-12-02T06:11:48.784858Z, 30일 범위. 이전 99청크 미완성 세대는 보존했고 ready로 바꾸지 않았다.
+- 한국어 질의의 BM25/벡터/RRF→실 Gemini→MySQL DRAFT2가 생성됐다. Java inspect가 인용 원문·해시·메타데이터를 검사하고 EXIT0으로 종료했다. 내용 SHA256 df40df572f58624cda1ca49a63c17956f4723470db42f9801400556cb9706357, 청크17,18,27,28,34,130,135. 같은 SEC 공시 한 건이며 독립 출처7건이 아니다.
+- 원문: https://www.sec.gov/Archives/edgar/data/1109138/000117891326005000/zk2636329.htm . SEC접수11월4일, 시스템수집12월1일이다. 새 공시/7일 자료로 표시하지 않는다. 생성 후 실제 공개7/30일 API는 HTTP200·insufficient_sources·본문없음·정상CORS로 미승인 비공개를 유지했다.
+- 내용 검토: 원문의 실적·전망은 대조했으나 sales pipeline을 '판매망'으로 옮긴 표현은 영업 기회 파이프라인의 의미를 충분히 전달하지 못한다. 문장도 실적과 경영진 전망을 더 명확히 나눌 여지가 있다. 실제 연결 인수 성공과 공개 품질 합격을 구분하며 DRAFT2는 승인하지 않았다. 고정 질문 세트의 Recall/nDCG·비용 비교나 정기 자동생성은 이번 성과가 아니다.
+- SSM실행: 색인 d61d1786-8c87-476a-ae15-243269c4086d, 생성78a32f84-7cde-4cbc-8f27-dbb028bc6b30, inspect bc45d62f-60fb-4b57-acab-9d4e3a3b5591 모두 Success. 운영 키는 서버 보호 설정에서 일회성 작업으로만 전달했다.
+- Learner's High 대조: p.6의 DB/색인/원문 정합성과 p.12의 실제 연결을 SEC→임베딩→검색→Gemini→DRAFT까지 추가 실증했다. p.13에서 형식 통과·실연결·사람이 판단하는 문장 품질을 구분했다. 검색 개선율·자동승인·운영 복구 시험으로 과장하지 않는다.

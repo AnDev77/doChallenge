@@ -83,3 +83,5 @@ Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승�
 2026-12-02 로컬 실엔진 보충: 사용자가 실행한 Ubuntu 검증은 Redis/OpenSearch 준비 이후 gradlew의 CRLF로 시험 시작 전에 실패했다. .gitattributes로 gradlew/셸 LF를 고정하고 기존 파일도 정상화했다. 이후 Windows Java가 Ubuntu loopback의 Redis/OpenSearch를 사용한 전체 test 114건과 opensearchTest 및 JAR이 성공했다(work/tools/local-full-validation.log). JUnit 개별 합계와 로컬 Docker 이미지 빌드 결과를 확인한 뒤 push한다. 이 기록은 아직 로컬 이미지 빌드/CI/실자료 재생성 성공을 뜻하지 않는다(p.12 환경 재현).
 
 2026-12-02 로컬 최종 검증: Ubuntu Docker의 build/local-validation.log에서 LOCAL_VALIDATION_PASSED를 확인했다. Java 114건·실제 OpenSearch 3건 모두 실패/오류/생략 0, JAR과 shockgraph-api:local-validation 이미지 빌드 성공이다. 로컬 manifest list sha256:9a999b118d0959394940a0374f603057a8503312e28e69b96b77c6ce943fad2f. Windows 동일 시험·JAR도 통과했다. p.12의 환경 연결을 로컬에서 추가 실증했다. CI/ECR 게시·운영 재색인·Gemini 초안 생성은 다음 단계이며 성공으로 선기록하지 않는다.
+
+2026-12-02 실자료 인수: 로컬114+3건/이미지→#47병합→ECR/SSM 배포→실제 CAMT184청크 Gemini 임베딩·OpenSearch 고정 색인→한국어 Hybrid검색·Gemini DRAFT2 생성과 Java 근거검사까지 성공했다. 원문/해시/실행ID는 Review.md. p.6/p.12 실연결 근거다. sales pipeline의 '판매망' 번역은 수정이 필요해 DRAFT2를 승인하지 않았다(p.13 내용품질). 승인후웹 ready·전체 검색품질·비용은 미검증이다.
