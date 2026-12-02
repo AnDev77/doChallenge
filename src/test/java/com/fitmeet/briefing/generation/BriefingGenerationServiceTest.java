@@ -84,6 +84,28 @@ class BriefingGenerationServiceTest {
     }
 
     @Test
+    void salesPipelineMistranslationIsRejectedBeforeDraftPersistence() throws Exception {
+        save("Management expects growth supported by order backlog and sales pipeline.", ACCESSION,
+                "2026-11-17T12:05:00Z");
+        new KeywordReadinessService(jdbc).markPendingReady(10);
+        long id = jdbc.queryForObject("SELECT id FROM rag_chunk", Long.class);
+        var systemInstruction = new AtomicReference<String>();
+        var wrong = generation((system, input) -> {
+            systemInstruction.set(system);
+            return "{\"summary\":\"경영진은 수주 잔고와 판매망을 바탕으로 성장을 예상합니다.\",\"citation_ids\":[" + id + "]}";
+        });
+        assertThatThrownBy(() -> wrong.generate("CAMT", "sales", AS_OF))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("mistranslated");
+        assertThat(systemInstruction.get()).contains("sales pipeline", "영업 파이프라인", "수주 잔고",
+                "separate sentences");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM briefing_draft", Integer.class)).isZero();
+
+        var corrected = generation((system, input) ->
+                "{\"summary\":\"경영진은 수주 잔고와 영업 파이프라인을 근거로 성장을 전망했습니다.\",\"citation_ids\":[" + id + "]}");
+        assertThat(corrected.generate("CAMT", "sales", AS_OF).status()).isEqualTo("DRAFT");
+    }
+
+    @Test
     void malformedAndFabricatedOutputsNeverCreateDrafts() throws Exception {
         save("revenue evidence", ACCESSION, "2026-11-17T12:05:00Z");
         new KeywordReadinessService(jdbc).markPendingReady(10);

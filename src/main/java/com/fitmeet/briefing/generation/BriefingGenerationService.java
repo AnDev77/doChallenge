@@ -27,6 +27,12 @@ public class BriefingGenerationService {
             The summary must be qualitative Korean, at most 1000 characters. Omit numeric figures,
             dates, years and filing-form codes from the summary. Do not use numeric digits of any script
             or spell out quantities to evade this rule. Distinguish reported facts from management outlook.
+            State reported results and management forecasts in separate sentences, attributing forecasts
+            to management. Avoid vague filler such as "figures were reported"; describe only the specific
+            supported change or result that can be expressed without numbers.
+            In financial context, "sales pipeline" means prospective sales opportunities or ongoing
+            customer discussions (영업 파이프라인/진행 중인 영업 기회), never a distribution network (판매망).
+            Keep it distinct from "order backlog" (수주 잔고), which refers to existing orders.
             If the evidence is insufficient, return an empty citation_ids array and an empty summary.
             Return exactly one JSON object with keys summary (Korean text) and citation_ids (array of
             integer chunk IDs from the supplied evidence). No markdown, commentary or other fields.
@@ -59,6 +65,10 @@ public class BriefingGenerationService {
         // No DB transaction spans an external, possibly slow and billable model call.
         String raw = model.complete(INSTRUCTION, evidenceInput(symbol, query, snapshot, evidence));
         Parsed parsed = parse(raw, evidence);
+        if (evidence.stream().anyMatch(item -> item.text().toLowerCase(java.util.Locale.ROOT).contains("sales pipeline"))
+                && parsed.summary().contains("판매망")) {
+            throw new IllegalStateException("Sales pipeline was mistranslated; draft not stored");
+        }
         // Recheck the exact supplied evidence in MySQL, without a second external search/model call.
         return drafts.createFromEvidence(symbol, snapshot, parsed.summary(), parsed.citationIds(), lookbackDays, evidence);
     }
