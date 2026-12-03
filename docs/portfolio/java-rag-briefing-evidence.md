@@ -77,3 +77,7 @@ Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승�
 2026-12-03 실자료 재검증: #49 병합·CI·ECR/SSM 배포 후 같은 CAMT 공시의 DRAFT3를 생성했다. Java inspect가 인용 두 청크의 원문·메타데이터 해시를 검증했고, SEC 원문과 매출 증가·경영진 전망·sales pipeline 번역을 대조했다. 생성 후 공개 API는 미승인 본문을 숨겼다. 승인된 웹 ready 화면과 로컬 Ubuntu Docker 이미지 재검증은 완료하지 않았다.
 
 2026-12-03 개선 진행: 공개 DRAFT3의 정보 부족을 확인해, 후속 Java 초안에 인용 근거에 있는 매출 값·비교 수치·경영진 전망을 담도록 지침과 수치 문자 검사를 추가했다. 관련 로컬 15건·JAR과 Ubuntu Docker의 전체 Java 117건·OpenSearch 3건·이미지 빌드가 통과했다. CI·실모델 초안·운영 공개 결과는 아직 이 변경의 성과로 기록하지 않는다. 숫자 일치는 금융적 의미 정확성이나 투자 판단의 검증이 아니다.
+
+2026-12-03 구조화 인사이트: Java에서 iXBRL 문맥·CAMT 명시적 실적 문장을 BigDecimal fact로 추출하고, 생성·해시 승인·고정 공개 조회 경로를 구현했다. 합성 두 발행인에서 승인 전 비공개·원문/본문 변조 차단을 시험했다. 전체 로컬/CI·실제 Gemini·운영 배포는 미확인으로 남긴다. 투자 성과·모든 숫자 의미 검증·에이전트 완성으로 표현하지 않는다.
+
+2026-12-03 로컬 최종 결과: build/local-validation.log의 LOCAL_VALIDATION_PASSED 확인. Java 127개·실제 OpenSearch 3개 모두 실패/오류/생략 0, 실행 JAR·Docker 이미지 성공. 이미지 manifest list sha256:9053a7e95f907439669d4b88c3e8128f9afa39e2d90e60ea1bd708f03f2c088c. 신규 집중 시험은 10개다. 실제 Gemini 공급자 호출·내용 승인·운영 배포는 이 결과에 포함되지 않는다.
