@@ -51,7 +51,7 @@ class JavaBriefingHttpIntegrationTest {
         Instant accepted = asOf.minusSeconds(3600);
         var source = new Source(42L, 7L, "a".repeat(64), "b".repeat(64),
                 "https://www.sec.gov/Archives/edgar/data/1109138/filing.htm", accepted, accepted.plusSeconds(30));
-        when(drafts.latestApproved("CAMT")).thenReturn(Optional.of(new Draft(1L, "CAMT", asOf,
+        when(drafts.latestApproved("CAMT")).thenReturn(Optional.of(new Draft(1L, "CAMT", asOf, Instant.now(),
                 "공시의 매출 관련 내용을 확인했다.", "c".repeat(64), "APPROVED", "operator", List.of(source))));
         mvc.perform(get("/api/v1/briefings/CAMT").param("window", "7d")
                         .header("Origin", "http://localhost:5173"))

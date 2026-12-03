@@ -126,13 +126,14 @@ public class BriefingDraftService {
 
     public Optional<Draft> load(long draftId) {
         var rows = jdbc.query("""
-                SELECT id, symbol, as_of, summary, content_sha256, status, reviewer
+                SELECT id, symbol, as_of, created_at, summary, content_sha256, status, reviewer
                   FROM briefing_draft WHERE id=?
                 """, (rs, row) -> new Draft(rs.getLong(1), rs.getString(2),
-                rs.getObject(3, LocalDateTime.class).toInstant(ZoneOffset.UTC), rs.getString(4),
-                rs.getString(5), rs.getString(6), rs.getString(7), List.of()), draftId);
+                rs.getObject(3, LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                rs.getObject(4, LocalDateTime.class).toInstant(ZoneOffset.UTC), rs.getString(5),
+                rs.getString(6), rs.getString(7), rs.getString(8), List.of()), draftId);
         return rows.stream().findFirst().map(row -> new Draft(row.id(), row.symbol(), row.asOf(),
-                row.summary(), row.contentSha256(), row.status(), row.reviewer(), sources(row.id())));
+                row.createdAt(), row.summary(), row.contentSha256(), row.status(), row.reviewer(), sources(row.id())));
     }
 
     /** Only a reviewed version is eligible for a later Java public response adapter. */
@@ -196,6 +197,6 @@ public class BriefingDraftService {
         }
     }
 
-    public record Draft(long id, String symbol, Instant asOf, String summary, String contentSha256,
+    public record Draft(long id, String symbol, Instant asOf, Instant createdAt, String summary, String contentSha256,
                         String status, String reviewer, List<Source> sources) {}
 }

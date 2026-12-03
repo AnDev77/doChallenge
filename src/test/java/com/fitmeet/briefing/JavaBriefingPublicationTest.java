@@ -22,7 +22,7 @@ class JavaBriefingPublicationTest {
         var now = Instant.now();
         var source = new Source(41, 7, "text-hash", "raw-hash",
                 "https://www.sec.gov/Archives/edgar/data/1109138/report.htm", now.minusSeconds(3600), now);
-        when(drafts.latestApproved("CAMT")).thenReturn(Optional.of(new Draft(1, "CAMT", now,
+        when(drafts.latestApproved("CAMT")).thenReturn(Optional.of(new Draft(1, "CAMT", now.minusSeconds(86400), now,
                 "공시 내용을 검토했다.", "hash", "APPROVED", "reviewer", List.of(source))));
 
         var json = publication.lookup("CAMT");
@@ -31,6 +31,7 @@ class JavaBriefingPublicationTest {
         assertThat(json.path("summary").get(0).path("citation_ids").get(0).asText()).isEqualTo("41");
         assertThat(json.path("citations").get(0).path("id").asText()).isEqualTo("41");
         assertThat(json.path("citations").get(0).path("url").asText()).startsWith("https://www.sec.gov/");
+        assertThat(json.path("generated_at").asText()).isEqualTo(now.toString());
         assertThat(json.path("bullish_factors").isEmpty()).isTrue();
     }
 
@@ -39,7 +40,7 @@ class JavaBriefingPublicationTest {
         assertThat(publication.lookup("CAMT").path("status").asText()).isEqualTo("insufficient_sources");
         var now = Instant.now();
         var bad = new Source(41, 7, "text-hash", "raw-hash", "https://evil.example/report", now, now);
-        when(drafts.latestApproved("CAMT")).thenReturn(Optional.of(new Draft(1, "CAMT", now,
+        when(drafts.latestApproved("CAMT")).thenReturn(Optional.of(new Draft(1, "CAMT", now, now,
                 "비공개 초안", "hash", "APPROVED", "reviewer", List.of(bad))));
         var response = publication.lookup("CAMT");
         assertThat(response.path("status").asText()).isEqualTo("failed");

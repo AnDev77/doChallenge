@@ -106,6 +106,57 @@ class BriefingGenerationServiceTest {
     }
 
     @Test
+    void reportedRevenueMustBeStatedAndEachNumberMustOccurInCitedEvidence() throws Exception {
+        save("Q3 2026 revenues were $161.3 million, up 28% from $126.0 million in Q3 2025. "
+                + "Management expects Q4 2026 revenues of approximately $180 million.", ACCESSION,
+                "2026-11-17T12:05:00Z");
+        new KeywordReadinessService(jdbc).markPendingReady(10);
+        long id = jdbc.queryForObject("SELECT id FROM rag_chunk", Long.class);
+        var generic = generation((system, input) ->
+                "{\"summary\":\"매출이 증가했고 경영진은 성장을 전망했습니다.\",\"citation_ids\":[" + id + "]}");
+        assertThatThrownBy(() -> generic.generate("CAMT", "revenues", AS_OF))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("revenue figure omitted");
+        var fabricated = generation((system, input) ->
+                "{\"summary\":\"매출은 $161.8 million으로 증가했습니다.\",\"citation_ids\":[" + id + "]}");
+        assertThatThrownBy(() -> fabricated.generate("CAMT", "revenues", AS_OF))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("absent from cited evidence");
+        var thin = generation((system, input) ->
+                "{\"summary\":\"매출은 $161.3 million입니다.\",\"citation_ids\":[" + id + "]}");
+        assertThatThrownBy(() -> thin.generate("CAMT", "revenues", AS_OF))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("comparison figure omitted");
+        var wrongUnit = generation((system, input) ->
+                "{\"summary\":\"매출은 $161.3 million이고 28달러 증가했습니다.\",\"citation_ids\":[" + id + "]}");
+        assertThatThrownBy(() -> wrongUnit.generate("CAMT", "revenues", AS_OF))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM briefing_draft", Integer.class)).isZero();
+
+        var valid = generation((system, input) -> {
+            assertThat(system).contains("reporting period", "year-over-year", "management", "unit");
+            return "{\"summary\":\"2026년 Q3 매출은 $161.3 million으로 전년 동기 $126.0 million보다 28% 증가했습니다. "
+                    + "경영진은 2026년 Q4 매출을 약 $180 million으로 전망했습니다.\",\"citation_ids\":[" + id + "]}";
+        });
+        assertThat(valid.generate("CAMT", "revenues", AS_OF).status()).isEqualTo("DRAFT");
+    }
+
+    @Test
+    void uncitedNumbersAndOtherDigitScriptsAreRejected() throws Exception {
+        save("Q3 2026 revenues were $161.3 million, up 28%.", ACCESSION,
+                "2026-11-17T12:05:00Z");
+        save("Q4 2026 revenues are expected to be $180 million.", "0001109138-26-000002",
+                "2026-11-17T12:05:00Z");
+        new KeywordReadinessService(jdbc).markPendingReady(10);
+        long firstId = jdbc.queryForObject("SELECT MIN(id) FROM rag_chunk", Long.class);
+        var uncited = generation((system, input) ->
+                "{\"summary\":\"2026년 Q4 매출 $180 million을 기록했습니다.\",\"citation_ids\":[" + firstId + "]}");
+        assertThatThrownBy(() -> uncited.generate("CAMT", "revenues", AS_OF))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("absent from cited evidence");
+        var digitScript = generation((system, input) ->
+                "{\"summary\":\"2026년 매출은 $١٦١.٣ million입니다.\",\"citation_ids\":[" + firstId + "]}");
+        assertThatThrownBy(() -> digitScript.generate("CAMT", "revenues", AS_OF))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Non-ASCII numeric");
+    }
+
+    @Test
     void malformedAndFabricatedOutputsNeverCreateDrafts() throws Exception {
         save("revenue evidence", ACCESSION, "2026-11-17T12:05:00Z");
         new KeywordReadinessService(jdbc).markPendingReady(10);

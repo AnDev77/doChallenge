@@ -61,6 +61,7 @@ class BriefingDraftServiceTest {
 
             var draft = service.create("CAMT", "revenue", AS_OF, "Unreviewed summary", List.of(chunkId));
             assertThat(draft.asOf()).isEqualTo(Instant.parse("2026-11-18T12:00:00.123456Z"));
+            assertThat(draft.createdAt()).isAfter(draft.asOf());
             assertThat(draft.sources()).hasSize(1);
             assertThat(draft.sources().getFirst().rawSha256()).hasSize(64);
             assertThat(service.latestApproved("CAMT")).isEmpty();

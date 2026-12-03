@@ -65,7 +65,7 @@ public class JavaBriefingPublication {
         result.putArray("bullish_factors");
         result.putArray("bearish_factors");
         result.putArray("change_conditions");
-        result.put("generated_at", draft.asOf().toString());
+        result.put("generated_at", draft.createdAt().toString());
         result.put("freshness", draft.sources().stream().anyMatch(source ->
                 source.acceptedAt().isBefore(now.minus(Duration.ofDays(7))))
                 ? "stale" : "current");
