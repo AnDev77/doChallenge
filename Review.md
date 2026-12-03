@@ -369,3 +369,11 @@
 - 실제 결과·원문 대조: DRAFT3 해시 `4346c885d39da2c38a9b203f2e5136e1b19ef39a7c8586e83badd2eef7c7c449`, 인용 28·34. 같은 CAMT 6-K 한 건의 두 청크이며 독립 출처 두 건이 아니다. SEC 원문의 전년 동기 대비 매출 성장과 경영진의 수주 잔고·sales pipeline 기반 전망을 각각 다른 문장으로 옮겼다. '판매망' 오역은 사라졌다. 첫 문장의 정보량은 숫자 금지 정책 때문에 낮다.
 - 시험·미검증: 로컬 Windows Java 115건·실제 OpenSearch 3건·JAR, #49 적용 CI, 이미지 게시 46999596784, 운영 배포 47000265750 성공. SSM 생성 `5e616dee-858a-4058-b685-fd5b7331b469`과 Java inspect `3e7628aa-ee5e-47d1-b32a-88a6cb0b3135` 성공. 생성 후 공개 30일 API는 HTTP200·`insufficient_sources`·본문 없음·정상 CORS다. 로컬 Ubuntu Docker 재검증은 공유 출력 폴더 XML 쓰기 실패로 미통과다. 승인·웹 ready 종단, 전체 검색 품질·비용은 미검증이다.
 - Learner's High 대조: p.6의 원문/초안 해시 정합성, p.12의 로컬·CI·운영 연결, p.13의 오역 수정 후 실제 모델 내용 대조를 각각 구분해 검증했다. 모델의 모든 의미 오류를 자동으로 걸러낸다고 주장하지 않는다.
+
+## 2026-12-03 브리핑 수치·맥락 복원
+
+- 바뀐 파일·구조: [상세 리뷰](docs/reviews/briefing-source-backed-numbers-review.md)에 토스증권 공개 안내와 SEC 원문 대조, `BriefingGenerationService` 지침, 새 `SourceNumberGuard`, `BriefingDraftService` 생성 시각 전달, `JavaBriefingPublication` 응답 및 회귀 시험을 기록했다.
+- 설계 이유·추가 기능: 기존 전면 숫자 금지가 CAMT의 매출 규모와 전망을 없앴다. 인용 청크의 수치·통화·퍼센트 표현과 비교해 자료에 없는 수치, 매출 값을 생략한 초안을 저장 전 거부한다. 실제 `created_at`을 웹의 `generated_at`에 제공한다. 승인 해시·사람 검토 경계는 유지한다.
+- 사용자 요청에서 달라진 점·한계: 기존 승인 DRAFT3는 자동 수정하지 않는다. 후속 생성은 별도 미승인 초안이다. 숫자 문자 일치는 기간·지표 귀속의 의미 정확성이나 독립 출처 확인을 보장하지 않는다. 토스증권의 실제 모델·내부 기술을 복제했다고 주장하지 않는다.
+- 시험·미검증: 로컬 관련 Java 시험 15건과 JAR이 통과했다. 첫 전체 Windows Java 시험 107건 중 Redis 서비스 부재로 2건 실패해 통과로 세지 않는다. Ubuntu Docker의 격리 Redis/OpenSearch에서 전체 Java 117건·OpenSearch 3건, 실패·오류·생략 0, JAR·로컬 Docker 이미지 빌드 및 `LOCAL_VALIDATION_PASSED`를 확인했다. CI·ECR/SSM·실 Gemini 새 초안과 원문 대조는 완료 후 갱신한다.
+- Learner's High 대조: 원본 AI p.13의 형식과 실제 정보 품질 구분을 이번 숫자 누락 문제에 적용했다. p.6 출처 정합성은 인용 청크의 수치 문자 검증에만 적용했고, 사람의 의미 검토를 대체하지 않는다.
