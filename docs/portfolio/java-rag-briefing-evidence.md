@@ -71,3 +71,5 @@ Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승�
 2026-12-02 로컬 최종 검증: Ubuntu Docker의 build/local-validation.log에서 LOCAL_VALIDATION_PASSED를 확인했다. Java 114건·실제 OpenSearch 3건 모두 실패/오류/생략 0, JAR과 shockgraph-api:local-validation 이미지 빌드 성공이다. 로컬 manifest list sha256:9a999b118d0959394940a0374f603057a8503312e28e69b96b77c6ce943fad2f. Windows 동일 시험·JAR도 통과했다. p.12의 환경 연결을 로컬에서 추가 실증했다. CI/ECR 게시·운영 재색인·Gemini 초안 생성은 다음 단계이며 성공으로 선기록하지 않는다.
 
 2026-12-02 실자료 인수: 로컬114+3건/이미지→#47병합→ECR/SSM 배포→실제 CAMT184청크 Gemini 임베딩·OpenSearch 고정 색인→한국어 Hybrid검색·Gemini DRAFT2 생성과 Java 근거검사까지 성공했다. 원문/해시/실행ID는 Review.md. p.6/p.12 실연결 근거다. sales pipeline의 '판매망' 번역은 수정이 필요해 DRAFT2를 승인하지 않았다(p.13 내용품질). 승인후웹 ready·전체 검색품질·비용은 미검증이다.
+
+2026-12-02 후속 수정: 실제 초안에서 발견한 금융 용어 오역을 Java 지침·저장 전 검사·회귀 시험으로 다뤘다. 새 모델 결과의 원문 대조와 운영 공개는 실행 결과 확인 전까지 완료로 기록하지 않는다.
