@@ -377,3 +377,21 @@
 - 사용자 요청에서 달라진 점·한계: 기존 승인 DRAFT3는 자동 수정하지 않는다. 후속 생성은 별도 미승인 초안이다. 숫자 문자 일치는 기간·지표 귀속의 의미 정확성이나 독립 출처 확인을 보장하지 않는다. 토스증권의 실제 모델·내부 기술을 복제했다고 주장하지 않는다.
 - 시험·미검증: 로컬 관련 Java 시험 15건과 JAR이 통과했다. 첫 전체 Windows Java 시험 107건 중 Redis 서비스 부재로 2건 실패해 통과로 세지 않는다. Ubuntu Docker의 격리 Redis/OpenSearch에서 전체 Java 117건·OpenSearch 3건, 실패·오류·생략 0, JAR·로컬 Docker 이미지 빌드 및 `LOCAL_VALIDATION_PASSED`를 확인했다. CI·ECR/SSM·실 Gemini 새 초안과 원문 대조는 완료 후 갱신한다.
 - Learner's High 대조: 원본 AI p.13의 형식과 실제 정보 품질 구분을 이번 숫자 누락 문제에 적용했다. p.6 출처 정합성은 인용 청크의 수치 문자 검증에만 적용했고, 사람의 의미 검토를 대체하지 않는다.
+
+## 구조화 수치 추출과 인사이트 공개 경로 2026-12-03
+
+- 시작: 원격 main 18a43a76, 열린 PR 없음. 기존 gradlew·deploy/candidate 두 셸 파일의 미커밋 변경을 보존하고 이번 커밋에서 제외한다. 웹 PR #20의 구조화 계약을 기준으로 개발했다.
+- 변경 파일·구조: briefing/insight에 FinancialFact/Extractor, StructuredInsightService/Controller/Operator를 추가했다. V5는 기존 원문을 참조하는 신규 structured_insight 테이블이다. SecurityConfig/AuthRateLimitConfig에 신규 공개 GET만 보안·CORS 규칙을 추가했다. v1 요약 경로는 유지한다.
+- 설계 이유: 텍스트에 같은 숫자가 있다는 검사로는 기간·단위·GAAP/사업부를 확인할 수 없다. iXBRL 문맥 및 CAMT의 명시적 실적 문장에서 BigDecimal facts를 만들고, 모델 설명과 분리해 표 값을 서버가 제공한다. 지원하지 않는 단위·사업부·표 형식을 추측하지 않는다.
+- 추가 기능: 원문 버전 지정 생성, highlights/guidance/risks와 fact/evidence 참조, 원문 해시 검증, 해시 조건부 승인, 미승인/없는 ID 동일 404, 승인 고정 상세·목록, 날짜 경과 후 조회, no-store와 허용 Origin 제한. 조회·승인은 모델을 재호출하지 않는다.
+- 오류·수정: 첫 iXBRL 시험에서 Jsoup의 콜론 CSS selector가 파싱 실패했다. 숨김 조상 태그를 직접 확인하도록 수정했다. 익명 쓰기 요청의 기대 HTTP 상태를 실제 인증 정책의 401로 맞췄다.
+- 로컬 검증: 신규 수치·생성/승인/공개·실보안/CORS 시험 9개와 JAR이 먼저 통과했다. 추가한 영업이익/현금흐름 시험 포함 10개 최종 실행은 결과 확인 후 보충한다. 전체 Redis/OpenSearch·Docker 검증은 현재 도구의 WSL E_ACCESSDENIED와 Windows 포트 미노출로 아직 미완료다. 성공으로 계산하지 않는다.
+- 내용/운영 한계: 합성 SEC형 입력과 모델 응답의 실행 시험이다. 실제 전체 CAMT/SPCX 문서·Gemini 생성은 미실행, 내용 승인과 실제 사용자 공개는 미완료. generic HTML 표·사용자 정의 사업부/KPI·EPS 분모·숫자 전망·자동 job/중복 제거는 미지원이다. 기존 OpenSearch 검색은 유지하지만 새 단건 분석은 원문 버전 facts를 직접 사용한다. 숫자 참조 검사는 의미·번역 정확성의 증명이 아니다.
+- 사용자가 요청한 최종 순서: 로컬 전체 검증 뒤 commit/push → PR/CI. 테스트를 생략한 운영 우회나 서버 소스 빌드는 하지 않는다. 실행·지원 범위는 docs/briefing/structured-insight-runbook.md에 기록했다.
+- Learner's High 대조: DB/Storage p.6의 상태·조건부 변경과 API 계약/검증 p.12 질문을 V5, StructuredInsightService.approve, StructuredInsightFlowTest/HttpTest에 적용했다. AI p.13은 모델 형식과 수치 참조 거부 시험에 한정한다. 실제 모델 품질·에이전트·확장성 실증을 주장하지 않는다.
+
+2026-12-03 최종 집중 검증: Windows Java 21 신규 시험 10개와 실행 JAR 성공. 실행 로그 work/tools/structured-insight-focused.log. WSL 실행은 도구에서 E_ACCESSDENIED, 로컬 Redis/OpenSearch 포트는 미노출로 사용자에게 기존 Ubuntu verify.sh 실행을 요청했다. 전체 로컬 검증 전에는 push/CI 완료로 쓰지 않는다.
+
+2026-12-03 Ubuntu 전체 검증 중간 결과: Java 127개, 실제 OpenSearch 3개 모두 실패/오류/생략 0, JAR 성공. build/local-validation.log의 BUILD SUCCESSFUL in 2m 56s 확인. 현재 Docker 이미지 빌드 중이며 최종 LOCAL_VALIDATION_PASSED 이후 push한다.
+
+2026-12-03 로컬 최종 결과: build/local-validation.log의 LOCAL_VALIDATION_PASSED 확인. Java 127개·실제 OpenSearch 3개 모두 실패/오류/생략 0, 실행 JAR·Docker 이미지 성공. 이미지 manifest list sha256:9053a7e95f907439669d4b88c3e8128f9afa39e2d90e60ea1bd708f03f2c088c. 신규 집중 시험은 10개다. 실제 Gemini 공급자 호출·내용 승인·운영 배포는 이 결과에 포함되지 않는다.

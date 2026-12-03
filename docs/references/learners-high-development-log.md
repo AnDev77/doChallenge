@@ -91,3 +91,7 @@ Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승�
 2026-12-03 실제 재생성: p.12의 로컬 Java 115건·OpenSearch 3건, #49 CI, ECR/SSM 배포를 거쳐 같은 CAMT 공시의 새 Gemini DRAFT3를 생성했다. p.13 내용 대조에서 매출 증가와 경영진 전망을 분리했고 sales pipeline의 '영업 파이프라인' 번역을 SEC 원문과 확인했다. 인용 두 청크의 해시 검사가 성공했다. 이는 한 공시이며 자동 품질 보증이나 공개 승인은 아니다. 로컬 Ubuntu Docker 이미지 재검증은 미통과다.
 
 2026-12-03 수치 복원: 원본 AI p.13의 모델 형식과 실제 사용 가치 질문을 CAMT DRAFT3의 수치 누락에 적용했다. 생성 지침에 기간·매출·비교·경영진 전망을 요구하고, p.6의 근거 정합성 원칙에 따라 인용 청크에 없는 숫자·단위는 저장 전에 거부한다. 관련 로컬 시험 15건·JAR과 Ubuntu Docker의 전체 Java 117건·OpenSearch 3건·이미지가 통과했다. CI·실모델 내용 품질은 별도 확인한다. 원본 자료가 이 금융 숫자 검사나 토스증권 AI 요약 구현을 제시한 것은 아니다.
+
+2026-12-03 구조화 인사이트: p.6 정합성은 원문/본문 해시와 REVIEW 상태 조건부 승인, p.12 계약은 공개 GET·미승인 404·CORS 시험에 적용했다. p.13은 결정적 수치 추출과 모델의 fact 참조 형식 검증에 한정한다. 신규 합성 경로 9개/JAR 통과 후 10개·전체 로컬 검증 진행 중이며 실제 Gemini 내용 품질은 미검증이다. 상세는 Review.md와 structured-insight-runbook.md.
+
+2026-12-03 로컬 최종 결과: build/local-validation.log의 LOCAL_VALIDATION_PASSED 확인. Java 127개·실제 OpenSearch 3개 모두 실패/오류/생략 0, 실행 JAR·Docker 이미지 성공. 이미지 manifest list sha256:9053a7e95f907439669d4b88c3e8128f9afa39e2d90e60ea1bd708f03f2c088c. 신규 집중 시험은 10개다. 실제 Gemini 공급자 호출·내용 승인·운영 배포는 이 결과에 포함되지 않는다.
