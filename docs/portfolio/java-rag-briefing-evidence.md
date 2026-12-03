@@ -73,3 +73,5 @@ Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승�
 2026-12-02 실자료 인수: 로컬114+3건/이미지→#47병합→ECR/SSM 배포→실제 CAMT184청크 Gemini 임베딩·OpenSearch 고정 색인→한국어 Hybrid검색·Gemini DRAFT2 생성과 Java 근거검사까지 성공했다. 원문/해시/실행ID는 Review.md. p.6/p.12 실연결 근거다. sales pipeline의 '판매망' 번역은 수정이 필요해 DRAFT2를 승인하지 않았다(p.13 내용품질). 승인후웹 ready·전체 검색품질·비용은 미검증이다.
 
 2026-12-02 후속 수정: 실제 초안에서 발견한 금융 용어 오역을 Java 지침·저장 전 검사·회귀 시험으로 다뤘다. 새 모델 결과의 원문 대조와 운영 공개는 실행 결과 확인 전까지 완료로 기록하지 않는다.
+
+2026-12-03 실자료 재검증: #49 병합·CI·ECR/SSM 배포 후 같은 CAMT 공시의 DRAFT3를 생성했다. Java inspect가 인용 두 청크의 원문·메타데이터 해시를 검증했고, SEC 원문과 매출 증가·경영진 전망·sales pipeline 번역을 대조했다. 생성 후 공개 API는 미승인 본문을 숨겼다. 승인된 웹 ready 화면과 로컬 Ubuntu Docker 이미지 재검증은 완료하지 않았다.
