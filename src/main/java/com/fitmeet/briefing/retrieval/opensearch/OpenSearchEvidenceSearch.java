@@ -77,6 +77,13 @@ public final class OpenSearchEvidenceSearch implements EvidenceSearch {
 
     @Override
     public List<Evidence> search(String symbol, String query, Instant asOf, int days, int topK) {
+        return searchScoped(symbol,query,asOf,days,topK,null);
+    }
+    public List<Evidence> searchDocument(String symbol,String query,Instant asOf,int days,int topK,long documentId) {
+        if(documentId<=0)throw new IllegalArgumentException("Invalid source document");
+        return searchScoped(symbol,query,asOf,days,topK,documentId);
+    }
+    private List<Evidence> searchScoped(String symbol,String query,Instant asOf,int days,int topK,Long documentId) {
         EligibleEvidenceStore.validate(symbol, asOf, days);
         if (query == null || query.isBlank() || query.length() > 256 || topK < 1 || topK > 8)
             throw new IllegalArgumentException("Invalid search query");
@@ -91,9 +98,10 @@ public final class OpenSearchEvidenceSearch implements EvidenceSearch {
         if (!mode.equals("bm25") && (!meta.path("embedding_model").asText().equals(embedding.model())
                 || meta.path("dimensions").asInt() != embedding.dimensions()))
             throw new IllegalStateException("Search embedding version mismatch");
-        var filters = List.of(Map.of("term", Map.of("symbol", symbol)),
+        var filters = new ArrayList<Object>(List.of(Map.of("term", Map.of("symbol", symbol)),
                 Map.of("range", Map.of("accepted_at", Map.of("gte", asOf.minusSeconds(days * 86400L).toString(), "lte", asOf.toString()))),
-                Map.of("range", Map.of("fetched_at", Map.of("lte", asOf.toString()))));
+                Map.of("range", Map.of("fetched_at", Map.of("lte", asOf.toString())))));
+        if(documentId!=null)filters.add(Map.of("term",Map.of("document_id",documentId)));
         Object filter = Map.of("bool", Map.of("filter", filters));
         var rankings = new ArrayList<List<Long>>();
         var indexed = new HashMap<Long, JsonNode>();
@@ -109,7 +117,7 @@ public final class OpenSearchEvidenceSearch implements EvidenceSearch {
             var e = current.get(id);
             var hit = indexed.get(id);
             // Any stale hit invalidates this generation; silently dropping it could hide coverage loss.
-            if (e == null || e.documentId() != hit.path("document_id").asLong()
+            if (e == null || documentId!=null&&e.documentId()!=documentId || e.documentId() != hit.path("document_id").asLong()
                     || !e.textSha256().equals(hit.path("text_hash").asText())
                     || !e.rawSha256().equals(hit.path("raw_hash").asText()))
                 throw new IllegalStateException("Search evidence is stale; rebuild the snapshot");

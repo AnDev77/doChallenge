@@ -21,7 +21,7 @@ class FilingDocumentRepositoryTest {
     void idempotentRevisionKeepsRawAndChunksOfBothVersions() throws Exception {
         var dataSource = new DriverManagerDataSource(
                 "jdbc:h2:mem:filing-versions;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1", "sa", "");
-        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V3__rag_source_documents.sql"))
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V3__rag_source_documents.sql"),new ClassPathResource("db/migration/V7__versioned_filing_parses.sql"))
                 .execute(dataSource);
         var jdbc = new JdbcTemplate(dataSource);
         var repository = new FilingDocumentRepository(jdbc);
@@ -43,5 +43,8 @@ class FilingDocumentRepositoryTest {
                 Integer.class)).isEqualTo(1);
         assertThat(java.nio.file.Files.readString(directory.resolve(first.key()))).isEqualTo("first filing content");
         assertThat(java.nio.file.Files.readString(directory.resolve(revised.key()))).isEqualTo("corrected filing content");
+        jdbc.update("UPDATE rag_document SET parser_version='jsoup-1',chunk_version='blocks-1' WHERE symbol='CAMT'");
+        assertThat(repository.save(filing,Instant.now(),first,List.of("new parse with period and table context"))).isTrue();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rag_document WHERE symbol='CAMT'",Integer.class)).isEqualTo(3);
     }
 }

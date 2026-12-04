@@ -37,6 +37,11 @@ public class SecClient {
     public byte[] document(SecFiling filing, String userAgent) throws IOException, InterruptedException {
         return download(filing.sourceUrl(), "text/html", userAgent);
     }
+    public java.util.List<SecFiling> attachments(SecFiling filing,String userAgent) throws IOException,InterruptedException {
+        if(!java.util.Set.of("6-K","6-K/A","8-K","8-K/A").contains(filing.form())) return java.util.List.of();
+        URI index=filing.sourceUrl().resolve(filing.accession()+"-index.html");
+        return SecAttachmentCatalog.select(filing,download(index,"text/html",userAgent));
+    }
 
     private byte[] download(URI uri, String media, String userAgent) throws IOException, InterruptedException {
         if (userAgent == null || userAgent.isBlank() || userAgent.indexOf('@') < 1

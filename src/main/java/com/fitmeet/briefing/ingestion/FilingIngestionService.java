@@ -26,10 +26,13 @@ public class FilingIngestionService {
             var filings = SecFilingCatalog.select(sec.submissions(issuer, userAgent),
                     issuer, asOf, lookbackDays, maxFilings);
             for (SecFiling filing : filings) {
-                byte[] raw = sec.document(filing, userAgent);
+                var selected=new java.util.ArrayList<SecFiling>();selected.add(filing);selected.addAll(sec.attachments(filing,userAgent));
+                for(var selectedDocument:selected) {
+                byte[] raw = sec.document(selectedDocument, userAgent);
                 var chunks = FilingChunker.chunks(raw);
                 var stored = rawStore.save(rawDirectory, raw);
-                if (documents.save(filing, Instant.now(), stored, chunks)) saved++;
+                if (documents.save(selectedDocument, Instant.now(), stored, chunks)) saved++;
+                }
             }
         }
         return saved;

@@ -24,9 +24,9 @@ public class FilingDocumentRepository {
 
     @Transactional
     public boolean save(SecFiling filing, Instant fetchedAt, RawFilingStore.StoredRaw raw, List<String> chunks) {
-        String exists = "SELECT COUNT(*) FROM rag_document WHERE symbol=? AND accession=? AND document_name=? AND raw_sha256=?";
+        String exists = "SELECT COUNT(*) FROM rag_document WHERE symbol=? AND accession=? AND document_name=? AND raw_sha256=? AND parser_version=? AND chunk_version=?";
         if (jdbc.queryForObject(exists, Integer.class, filing.issuer().symbol(), filing.accession(),
-                filing.documentName(), raw.sha256()) != 0) return false;
+                filing.documentName(), raw.sha256(),FilingChunker.PARSER_VERSION,FilingChunker.CHUNK_VERSION) != 0) return false;
         var keys = new GeneratedKeyHolder();
         try {
             jdbc.update(connection -> {

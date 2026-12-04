@@ -43,3 +43,7 @@ Python BriefingGateway와 내부 토큰 전달은 제거됐다. 아래 p.7/p.8/p
 ## 2026-12-03 구조화 인사이트 보충
 
 p.6의 조건부 갱신은 StructuredInsightService.approve와 V5에서, p.12 계약은 StructuredInsightFlowTest/HttpTest에서 확인한다. 신규 합성 경로와 JAR 검증은 실제 SEC/Gemini 품질 검증과 구분한다. p.13의 형식 검증을 넘어선 의미 검토는 사람이 수행할 대상이다. 전체 로컬/원격 검증 결과는 Review.md의 최신 기록을 따른다.
+
+2026-12-04 보충: InsightNumberRenderer와 StructuredInsightService는 본문 숫자 금지를 철회하고 원문 값·기간·동일 기준 비교 계산을 표시하는 경로다. InsightNumberRendererTest/StructuredInsightFlowTest의 새 검증 상태는 Review.md를 따른다. 이 수치 연결 설계는 p.13의 품질 질문에 대한 우리의 구현이며 원본에 제시된 토스증권 내부 요약 기술로 귀속하지 않는다.
+
+2026-12-04 계획 복원: p.6은 V6 생성 입력 유일 키/lease·V7 파싱 버전과 원문/청크 해시에, p.12는 InsightSnapshotIntegrationTest의 실제 엔진 registry·문서 범위·세 모드 평가와 StructuredInsightFlowTest의 공개/철회에 연결했다. 로컬 Java188/OpenSearch4 및 JAR·Docker 성공이다. p.13의 의미·번역 품질과 실제 모델 검색 개선은 미검증이며 개발 회귀40사례를 독립 품질 평가로 표현하지 않는다.
