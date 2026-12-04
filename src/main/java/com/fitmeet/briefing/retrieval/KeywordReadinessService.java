@@ -27,7 +27,7 @@ public class KeywordReadinessService {
                     SELECT ordinal_no, section_text, text_sha256 FROM rag_chunk
                     WHERE document_id=? ORDER BY ordinal_no
                     """, (rs, row) -> new Chunk(rs.getInt(1), rs.getString(2), rs.getString(3)), documentId);
-            if (chunks.isEmpty() || chunks.size() > 1000) throw new IllegalStateException("Invalid chunk count for " + documentId);
+            if (chunks.isEmpty() || chunks.size() > com.fitmeet.briefing.ingestion.FilingChunker.MAX_CHUNKS) throw new IllegalStateException("Invalid chunk count for " + documentId);
             for (int ordinal = 0; ordinal < chunks.size(); ordinal++) {
                 var chunk = chunks.get(ordinal);
                 if (chunk.ordinal() != ordinal || chunk.text() == null || chunk.text().isBlank()

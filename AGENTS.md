@@ -1,5 +1,7 @@
 # 금융 서비스 개발 작업 기준
 
+- 현재 P0의 완료 기준은 `docs/camt-spcx-release-plan.md`다. 구현 전에 `docs/reviews/structured-insight-plan-gap-review.md`에서 요구사항·코드·시험·실자료 인수 상태를 대조한다. 원문 기반 숫자 표시, 전망/EPS/사업부 지표, 주제별 하이브리드 검색, 근거 추적을 임의로 제외하거나 숫자 전면 금지를 다시 넣지 않는다. 기술 예산·검증 실패는 미완료 조건으로 기록하고 범위 축소로 대체하지 않는다.
+
 - 2026-12-02 사용자 확정: **로컬 구현·Java 21 빌드·필요 시험 → 브랜치 commit/push → PR·CI → 검증된 ECR digest의 SSM 배포**가 기본이다. 로컬 도구가 없으면 환경부터 준비한다. 운영 콘솔의 즉석 수정·수동 실행기로 로컬 개발을 대체하지 않는다. 로컬과 CI 결과를 구분해 기록하며, 운영 비밀값은 로컬에 복사하지 않는다. 설치/재부팅/권한으로 막힌 조건은 알리고 명시적 예외 지시 없이 운영 우회를 하지 않는다.
 
 - 최신 제품·역할 경계는 `docs/current-product-direction.md`와 `docs/architecture/08-core-api-and-model-extension.md`를 우선 읽는다. Java는 사용자용 공통 API·공시 수집·RAG·Kafka 초안 작업을 소유한다. Python은 예측·가격 연구를 소유한다. 미구현 계획과 실제 배포 상태를 구분한다.

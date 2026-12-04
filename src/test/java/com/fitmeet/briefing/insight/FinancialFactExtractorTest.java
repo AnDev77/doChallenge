@@ -40,10 +40,10 @@ class FinancialFactExtractorTest {
             <p>Gross profit on a non-GAAP basis in the quarter totaled $82.3 million (51.1% of revenues), an increase of 27% compared to $64.9 million (51.5% of revenues) in the third quarter of 2025.</p>
             """;
         var facts = extractor.extract(html.getBytes(StandardCharsets.UTF_8), "CAMT", "0001109138");
-        assertThat(facts).hasSize(6);
+        assertThat(facts).hasSize(10);
         assertThat(facts.getFirst().value()).isEqualByComparingTo("161300000");
-        assertThat(facts.stream().filter(f -> f.basis().equals("NON_GAAP"))).hasSize(2);
-        assertThat(facts.get(5).value()).isEqualByComparingTo("51.5");
+        assertThat(facts.stream().filter(f -> f.basis().equals("NON_GAAP"))).hasSize(4);
+        assertThat(facts.stream().filter(f -> f.metric().equals("gross_margin") && f.basis().equals("NON_GAAP") && f.end().getYear()==2025).findFirst().orElseThrow().value()).isEqualByComparingTo("51.5");
     }
     @Test void doesNotTurnGuidanceOrUnlabelledTableIntoActuals() {
         assertThatThrownBy(() -> extractor.extract("<p>Expects $180 million in Q4</p>".getBytes(StandardCharsets.UTF_8), "CAMT", "0001109138"))
@@ -56,10 +56,10 @@ class FinancialFactExtractorTest {
             <p>During the third quarter, the Company generated an operating cash flow of $71.1 million.</p>
             """;
         var facts = extractor.extract(html.getBytes(StandardCharsets.UTF_8), "CAMT", "0001109138");
-        assertThat(facts).hasSize(4);
+        assertThat(facts).hasSize(6);
         assertThat(facts.get(1).value()).isEqualByComparingTo("39800000");
-        assertThat(facts.get(2).end()).hasToString("2025-09-30");
-        assertThat(facts.get(3).value()).isEqualByComparingTo("71100000");
-        assertThat(facts.get(3).start()).hasToString("2026-07-01");
+        assertThat(facts.stream().filter(f->f.metric().equals("operating_income")&&f.end().getYear()==2025).findFirst().orElseThrow().value()).isEqualByComparingTo("31800000");
+        assertThat(facts.getLast().value()).isEqualByComparingTo("71100000");
+        assertThat(facts.getLast().start()).hasToString("2026-07-01");
     }
 }

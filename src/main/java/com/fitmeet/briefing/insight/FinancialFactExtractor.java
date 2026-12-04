@@ -24,6 +24,12 @@ public final class FinancialFactExtractor {
 
     public List<FinancialFact> extract(byte[] raw, String symbol, String cik) {
         var doc = Jsoup.parse(new String(raw, StandardCharsets.UTF_8));
+        if (symbol.equals("CAMT")) {
+            var visible=doc.clone();visible.select("[hidden], [aria-hidden=true], script, style").remove();
+            for(var el:visible.select("[style]")) if(el.attr("style").toLowerCase(Locale.ROOT).replaceAll("\\s+","").matches(".*(?:display:none|visibility:hidden).*")) el.remove();
+            var camt = CamtFinancialFacts.extract(visible.text());
+            if (!camt.isEmpty()) return List.copyOf(camt);
+        }
         var facts = new ArrayList<FinancialFact>();
         var keys = new LinkedHashMap<String, FinancialFact>();
         for (Element el : doc.getAllElements()) {
@@ -45,7 +51,10 @@ public final class FinancialFactExtractor {
             if (endText.isBlank()) endText = text(context, "instant");
             if (endText.isBlank()) continue;
             String measure = text(unit, "measure").toLowerCase(Locale.ROOT);
-            if (!measure.equals("iso4217:usd") || unit.getAllElements().stream().anyMatch(e -> e.normalName().endsWith("divide"))) continue;
+            boolean perShare = metric.equals("eps_diluted") && unit.getAllElements().stream().anyMatch(e -> e.normalName().endsWith("divide"))
+                && unit.getAllElements().stream().filter(e -> e.normalName().endsWith("measure")).map(Element::text).toList().equals(List.of("iso4217:USD","xbrli:shares"));
+            if (!measure.equals("iso4217:usd") || unit.getAllElements().stream().anyMatch(e -> e.normalName().endsWith("divide")) && !perShare) continue;
+            if (metric.equals("eps_diluted") && !perShare) continue;
             String literal = el.text().trim();
             String format = el.attr("format").toLowerCase(Locale.ROOT);
             if (!format.isBlank() && !format.endsWith(":num-dot-decimal")) continue;
@@ -58,15 +67,25 @@ public final class FinancialFactExtractor {
             var start = startText.isBlank() ? null : LocalDate.parse(startText);
             var end = LocalDate.parse(endText);
             String key = metric + ":" + start + ":" + end;
-            var fact = new FinancialFact("f" + (keys.size() + 1), metric, value, "USD", start, end,
-                "GAAP", "CONSOLIDATED", literal, "iXBRL " + el.attr("name") + " / context " + context.id());
+            var fact = new FinancialFact("f" + (keys.size() + 1), metric, value, perShare ? "USD_PER_SHARE" : "USD", start, end,
+                "GAAP", "CONSOLIDATED", literal, "iXBRL " + el.attr("name") + " / context " + context.id(), "ACTUAL","EXACT",
+                el.parent().text().substring(0,Math.min(2000,el.parent().text().length())));
             if (keys.containsKey(key) && keys.get(key).value().compareTo(value) != 0)
                 throw new IllegalArgumentException("Conflicting source facts");
             keys.putIfAbsent(key, fact);
             if (keys.size() > 100) throw new IllegalArgumentException("Too many financial facts");
         }
         facts.addAll(keys.values());
-        if (facts.isEmpty() && symbol.equals("CAMT")) extractCamt(doc.text(), facts);
+        if (symbol.equals("SPCX")) {
+            for (var item : SpcxTableFacts.extract(doc)) {
+                var same = facts.stream().filter(f -> f.metric().equals(item.metric()) && f.unit().equals(item.unit())
+                    && java.util.Objects.equals(f.start(),item.start()) && f.end().equals(item.end())
+                    && f.basis().equals(item.basis()) && f.segment().equals(item.segment())).findFirst();
+                if (same.isPresent()) {
+                    if (same.get().value().compareTo(item.value())!=0) throw new IllegalArgumentException("Conflicting source facts");
+                } else facts.add(new FinancialFact("f"+(facts.size()+1),item.metric(),item.value(),item.unit(),item.start(),item.end(),item.basis(),item.segment(),item.rawValue(),item.location(),item.kind(),item.qualifier(),item.excerpt()));
+            }
+        }
         if (facts.isEmpty()) throw new IllegalStateException("No supported, unambiguous financial facts");
         return List.copyOf(facts);
     }
