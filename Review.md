@@ -423,3 +423,11 @@
 - Learner's High 대조: p.6은 원문/파싱·생성 입력 해시와 idempotency·lease·상태 조건부 갱신, p.12는 실제 엔진+HTTP/보안/고정 조회·철회, p.13은 재무 입력과 설명의 역할 분리·재작성 상한·누락 게이트에 적용했다. 코드와 고정 시험의 구현 근거이며 원본이 이 금융 설계를 제시했거나 토스증권 내부 기술을 복제했다는 의미는 아니다.
 
 로컬 최종 근거: 2026-12-04 11:45 KST의 build/local-validation.log에서 Java188·OpenSearch4, 실패/오류/생략0, JAR·Docker 및 LOCAL_VALIDATION_PASSED 확인. 실제 엔진의 추가 시험은 두 기업의 registry·고정 세대·문서 필터·BM25/vector/hybrid 평가 연결을 합성 벡터로 확인한다. 로컬 Docker manifest list sha256:db9d60062c80f819fd9fc5cc3dfba9f2105964131192884c1aa1d8d222acb472. 웹 최종 head15141667의 PR21 CI/미리보기 성공도 별도로 확인했다. Java 원격 CI와 실제 원문/모델·공개 인수는 이 로컬 결과와 구분한다.
+
+## 2026-12-04 두 기업 초안 반복 절차
+
+변경 구조·선택 이유·검증·미검증 범위는 [자동 갱신 지침](docs/briefing/automatic-insight-refresh.md)에 기록했다. Java InsightRefreshRunner가 기존 수집/정량 추출/검색/생성 서비스를 조합하고 승인 함수는 호출하지 않는다. 새 고정 SSM/OIDC 환경과 digest 실행으로 서버 빌드를 피하고 CI 출력은 식별자·해시·finding 수로 제한한다.
+
+Learner's High 대조: DB 정합성 p.6과 AI 비용/품질 p.13의 질문을 문서별 snapshot 재사용·입력별 초안 중복 제어·실패 격리·공개 전 검토에 적용했다. 새 브로커/분산 트랜잭션이나 독립 모델 품질 검증을 구현했다고 주장하지 않는다. Java 집중 시험과 JAR은 통과했으며 전체 로컬/실제 OpenSearch·인프라 시험/CI·새 AWS 실행은 아직 미검증이다.
+
+2026-12-04 17:12 KST 로컬 최종: Java193/OpenSearch4 모두 실패·오류·생략0, 자동화 인프라5개, JAR·Docker 및 LOCAL_VALIDATION_PASSED 확인. 로컬 manifest list sha256:21db741ae533ca90fc1b5a482d4e05c80d34e7c668260b94defff49d944ea52d. 원격 CI·새 자동화 SSM/OIDC 설치/예약 실행은 아직 미검증이다.

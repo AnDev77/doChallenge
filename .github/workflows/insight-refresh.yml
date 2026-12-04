@@ -1,0 +1,49 @@
+name: Structured insight review draft refresh
+on:
+  pull_request:
+    paths: ['deploy/insight_refresh/**', 'deploy/test_insight_refresh.py', '.github/workflows/insight-refresh.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1-5'
+  workflow_run:
+    workflows: ['Deploy production API']
+    types: [completed]
+    branches: [main]
+permissions: {}
+concurrency:
+  group: insight-production-refresh
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - run: python3 -B -m unittest discover -s deploy -p test_insight_refresh.py -v
+  refresh:
+    needs: verify
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      vars.INSIGHT_REFRESH_ENABLED == 'true' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ec2-insight-refresh
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.AWS_INSIGHT_REFRESH_ROLE_ARN }}
+          role-session-name: insight-refresh-${{ github.run_id }}
+          role-duration-seconds: 3600
+          retry-max-attempts: 3
+      - name: Collect, select results, reuse or index, generate and validate review drafts
+        env:
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          AWS_INSIGHT_REFRESH_DOCUMENT_SHA256: ${{ vars.AWS_INSIGHT_REFRESH_DOCUMENT_SHA256 }}
+        run: python3 -B deploy/insight_refresh/send.py

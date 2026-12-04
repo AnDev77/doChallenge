@@ -89,3 +89,11 @@ Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승�
 2026-12-04 계획 복원 근거: 사용자 계획과 코드의 누락을 대조하고 CAMT/SPCX 수치·전망·사업부/서비스 지표, 문서별 Hybrid 검색, 입력 해시·중복 실행과 철회 경로를 구현했다. 합성 HTML/모델을 이용한 Java 집중78개/JAR 통과를 확인했다. 원본 전체 HTML·Gemini 실제 요약 품질·검색 개선율·운영 공개 성과는 검증되지 않아 이 성과에 포함하지 않는다. 개발 회귀40사례의 holdout 표기는 독립 품질 평가 실적이 아니다.
 
 최종 검증 보충: 격리 Ubuntu Docker에서 Java188/OpenSearch4, 실패/오류/생략0, JAR·이미지 빌드까지 통과했다. 새 실제 엔진 시험은 registry/문서 범위·세 모드 평가 실행의 연결을 확인하며, 수치 근거의 의미 정확성이나 실모델 검색 성능 향상의 성과로 쓰지 않는다.
+
+## 2026-12-04 두 기업 초안 반복 절차
+
+변경 구조·선택 이유·검증·미검증 범위는 [자동 갱신 지침](../briefing/automatic-insight-refresh.md)에 기록했다. Java InsightRefreshRunner가 기존 수집/정량 추출/검색/생성 서비스를 조합하고 승인 함수는 호출하지 않는다. 새 고정 SSM/OIDC 환경과 digest 실행으로 서버 빌드를 피하고 CI 출력은 식별자·해시·finding 수로 제한한다.
+
+Learner's High 대조: DB 정합성 p.6과 AI 비용/품질 p.13의 질문을 문서별 snapshot 재사용·입력별 초안 중복 제어·실패 격리·공개 전 검토에 적용했다. 새 브로커/분산 트랜잭션이나 독립 모델 품질 검증을 구현했다고 주장하지 않는다. Java 집중 시험과 JAR은 통과했으며 전체 로컬/실제 OpenSearch·인프라 시험/CI·새 AWS 실행은 아직 미검증이다.
+
+2026-12-04 17:12 KST 로컬 최종: Java193/OpenSearch4 모두 실패·오류·생략0, 자동화 인프라5개, JAR·Docker 및 LOCAL_VALIDATION_PASSED 확인. 로컬 manifest list sha256:21db741ae533ca90fc1b5a482d4e05c80d34e7c668260b94defff49d944ea52d. 원격 CI·새 자동화 SSM/OIDC 설치/예약 실행은 아직 미검증이다.
