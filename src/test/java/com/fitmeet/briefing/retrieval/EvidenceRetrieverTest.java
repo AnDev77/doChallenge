@@ -114,12 +114,31 @@ class EvidenceRetrieverTest {
             var proxiedService = context.getBean(KeywordReadinessService.class);
             assertThatThrownBy(() -> proxiedService.markPendingReady(10))
                     .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> proxiedService.markPendingReady("CAMT", 10))
+                    .isInstanceOf(IllegalStateException.class);
         }
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rag_document WHERE index_status='KEYWORD_READY'",
                 Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rag_document WHERE index_status='PENDING'",
                 Integer.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rag_chunk", Integer.class)).isEqualTo(2);
+    }
+
+    @Test
+    void issuerReadinessDoesNotInspectOrPromoteOtherIssuersCorruptChunks() throws Exception {
+        save("CAMT", "0001109138", "0001109138-26-000008", "2026-11-17T12:00:00Z",
+                "2026-11-17T12:05:00Z", "damaged revenue");
+        jdbc.update("UPDATE rag_chunk SET text_sha256=?", "0".repeat(64));
+        save("SPCX", "0001181412", "0001181412-26-000008", "2026-11-17T12:00:00Z",
+                "2026-11-17T12:05:00Z", "valid revenue");
+
+        assertThat(readiness.markPendingReady("SPCX", 10)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT index_status FROM rag_document WHERE symbol='CAMT'",
+                String.class)).isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("SELECT index_status FROM rag_document WHERE symbol='SPCX'",
+                String.class)).isEqualTo("KEYWORD_READY");
+        assertThatThrownBy(() -> readiness.markPendingReady("CAMT", 10))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

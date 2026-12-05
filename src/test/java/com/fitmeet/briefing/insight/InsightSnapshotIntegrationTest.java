@@ -41,8 +41,10 @@ class InsightSnapshotIntegrationTest {
                 new KeywordReadinessService(jdbc).markPendingReady(100);
                 long document=jdbc.queryForObject("SELECT MAX(id) FROM rag_document",Long.class);
                 String id=snapshots.build(document,Instant.parse("2026-12-04T00:00:00Z"),365);env.setProperty("app.insight.operator.snapshot-id",id);
+                assertThat(snapshots.reuseOrBuild(document,Instant.parse("2026-12-04T01:00:00Z"),365)).isEqualTo(id);
                 String index=jdbc.queryForObject("SELECT index_name FROM insight_search_snapshot WHERE id=?",String.class,id);indexes.add(index);
                 var selected=snapshots.select(document);assertThat(selected.evidence()).isNotEmpty().allMatch(e->e.symbol().equals(symbol)&&e.documentId()==document);
+                assertThat(snapshots.select(document,id).id()).isEqualTo(id);
                 long relevant=selected.evidence().getFirst().chunkId();
                 var cases=mapper.createArrayNode();var q=cases.addObject().put("id","synthetic-risk").put("query","risk business").put("split","wiring-only").put("k",6);q.putObject("relevance").put(Long.toString(relevant),1);
                 var metrics=snapshots.evaluate(document,cases);assertThat(metrics.path("scores")).hasSize(3);

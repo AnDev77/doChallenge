@@ -103,3 +103,18 @@ Python 내부 HTTP 게이트웨이와 provider 선택을 제거하고 Java 승�
 2026-12-04 계획 대조: 사용자 MD의 누락을 G01~G12로 기록하고 기업별 핵심 fact·전망/EPS/사업부, 문서별 세 주제 Hybrid 검색, 원문 추적과 생성/철회를 보완했다. p.6의 정합성 질문은 V6 run/lease·V7 parser 버전·해시 확인에, p.12는 registry/실제 엔진 연결 시험과 미승인/철회 GET에, p.13은 누락 gate와 숫자 설명에 적용한다. Java 집중78/JAR 통과, 전체 로컬/CI·실자료 품질은 후속 증거 확인 전까지 미완료다.
 
 최종 로컬: Java188/OpenSearch4, 실패/오류/생략0, JAR/Docker 성공. p.12의 실제 연결은 두 기업 registry·불변 세대·문서 필터·세 검색 모드 평가의 합성 벡터 인수까지다. 실제 Gemini 임베딩의 검색 개선율과 최종 요약 품질은 검증하지 않았다.
+
+## 2026-12-04 두 기업 초안 반복 절차
+
+변경 구조·선택 이유·검증·미검증 범위는 [자동 갱신 지침](../briefing/automatic-insight-refresh.md)에 기록했다. Java InsightRefreshRunner가 기존 수집/정량 추출/검색/생성 서비스를 조합하고 승인 함수는 호출하지 않는다. 새 고정 SSM/OIDC 환경과 digest 실행으로 서버 빌드를 피하고 CI 출력은 식별자·해시·finding 수로 제한한다.
+
+Learner's High 대조: DB 정합성 p.6과 AI 비용/품질 p.13의 질문을 문서별 snapshot 재사용·입력별 초안 중복 제어·실패 격리·공개 전 검토에 적용했다. 새 브로커/분산 트랜잭션이나 독립 모델 품질 검증을 구현했다고 주장하지 않는다. Java 집중 시험과 JAR은 통과했으며 전체 로컬/실제 OpenSearch·인프라 시험/CI·새 AWS 실행은 아직 미검증이다.
+
+2026-12-04 17:12 KST 로컬 최종: Java193/OpenSearch4 모두 실패·오류·생략0, 자동화 인프라5개, JAR·Docker 및 LOCAL_VALIDATION_PASSED 확인. 로컬 manifest list sha256:21db741ae533ca90fc1b5a482d4e05c80d34e7c668260b94defff49d944ea52d. 원격 CI·새 자동화 SSM/OIDC 설치/예약 실행은 아직 미검증이다.
+# 기업별 수집 실패 격리 대조 — 2026-12-05
+
+원본 p.12 장애 시험과 p.6 상태 정합성 질문을 `InsightRefreshRunner`의 기업별 수집/준비 오류 경계, `KeywordReadinessService`의 종목별 트랜잭션, runner/retrieval 회귀 시험에 연결했다. [상세 리뷰](../reviews/issuer-refresh-isolation-review.md). 최초 실행 제한 이후 사용자 PowerShell의 2026-12-05 13:00:07 KST XML에서 runner8/retrieval6, 합계14개 실패·오류·생략0을 확인했다. 모의 수집/모델과 H2 시험이며 실제 운영 복구 성공이나 원본 기술의 복제를 주장하지 않는다.
+
+## 비실적 공시 선택의 오류 경계 — 2026-12-05
+
+p.6은 hasQuarterlyResults의 원문/청크 해시 확인과 종목별 준비 트랜잭션, p.12는 선택 회귀의 수정 전3건 실패와 수정 후8건 통과, p.13은 비재무 원문의 생성 거부에 연결했다. Java 전체205/OpenSearch4(실패·오류·생략0)와 인프라5개 통과. 실제 엔진 시험도 합성 벡터/공시형 입력이며 실모델 의미 품질을 입증하지 않는다. [상세 기록](../reviews/pr54-review-fixes-review.md).

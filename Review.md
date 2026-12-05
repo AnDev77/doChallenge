@@ -423,3 +423,24 @@
 - Learner's High 대조: p.6은 원문/파싱·생성 입력 해시와 idempotency·lease·상태 조건부 갱신, p.12는 실제 엔진+HTTP/보안/고정 조회·철회, p.13은 재무 입력과 설명의 역할 분리·재작성 상한·누락 게이트에 적용했다. 코드와 고정 시험의 구현 근거이며 원본이 이 금융 설계를 제시했거나 토스증권 내부 기술을 복제했다는 의미는 아니다.
 
 로컬 최종 근거: 2026-12-04 11:45 KST의 build/local-validation.log에서 Java188·OpenSearch4, 실패/오류/생략0, JAR·Docker 및 LOCAL_VALIDATION_PASSED 확인. 실제 엔진의 추가 시험은 두 기업의 registry·고정 세대·문서 필터·BM25/vector/hybrid 평가 연결을 합성 벡터로 확인한다. 로컬 Docker manifest list sha256:db9d60062c80f819fd9fc5cc3dfba9f2105964131192884c1aa1d8d222acb472. 웹 최종 head15141667의 PR21 CI/미리보기 성공도 별도로 확인했다. Java 원격 CI와 실제 원문/모델·공개 인수는 이 로컬 결과와 구분한다.
+
+## 2026-12-04 두 기업 초안 반복 절차
+
+변경 구조·선택 이유·검증·미검증 범위는 [자동 갱신 지침](docs/briefing/automatic-insight-refresh.md)에 기록했다. Java InsightRefreshRunner가 기존 수집/정량 추출/검색/생성 서비스를 조합하고 승인 함수는 호출하지 않는다. 새 고정 SSM/OIDC 환경과 digest 실행으로 서버 빌드를 피하고 CI 출력은 식별자·해시·finding 수로 제한한다.
+
+Learner's High 대조: DB 정합성 p.6과 AI 비용/품질 p.13의 질문을 문서별 snapshot 재사용·입력별 초안 중복 제어·실패 격리·공개 전 검토에 적용했다. 새 브로커/분산 트랜잭션이나 독립 모델 품질 검증을 구현했다고 주장하지 않는다. Java 집중 시험과 JAR은 통과했으며 전체 로컬/실제 OpenSearch·인프라 시험/CI·새 AWS 실행은 아직 미검증이다.
+
+2026-12-04 17:12 KST 로컬 최종: Java193/OpenSearch4 모두 실패·오류·생략0, 자동화 인프라5개, JAR·Docker 및 LOCAL_VALIDATION_PASSED 확인. 로컬 manifest list sha256:21db741ae533ca90fc1b5a482d4e05c80d34e7c668260b94defff49d944ea52d. 원격 CI·새 자동화 SSM/OIDC 설치/예약 실행은 아직 미검증이다.
+# 기업별 자동 갱신 실패 격리 — 2026-12-05
+
+- PR #54 후속: `InsightRefreshRunner`의 기업별 오류 경계 안으로 수집과 청크 준비를 이동하고, `KeywordReadinessService`에 종목별 트랜잭션 진입점을 추가했다. 수집 실패/손상 청크로 다른 기업까지 중단되는 문제를 대상으로 한다. 취소는 즉시 전파하고 자동 승인·공개는 추가하지 않는다.
+- 신규 회귀 4개와 기존 롤백 시험 보완, 구조·선택 이유·부분 저장 집계 한계는 [기능 리뷰](docs/reviews/issuer-refresh-isolation-review.md)에 기록했다. 사용자 요청에서 doChallenge만 후속 수정하며 웹·Python 연구는 확대하지 않았다.
+- 검증: 초기 에이전트 실행은 Gradle 다운로드/권한 정책으로 막혔으나 사용자 PowerShell 실행 후 2026-12-05 13:00:07 KST XML에서 runner8/retrieval6, 합계14개 실패·오류·생략0을 확인했다. `git diff --check` 통과. 전체 Java·이번 변경의 JAR·Redis/OpenSearch·Docker·CI는 미검증이며 Linux 엔진도 미연결이다. 로컬 전체 검증 전 commit/push·운영 배포하지 않았다.
+- Learner's High 대조: p.12 장애 시험, p.6 준비 상태의 트랜잭션 경계를 집중14개 통과에 연결했다. 실제 운영 복구·실모델 품질은 미검증이다.
+
+## 비실적 공시 선택과 자동 갱신 리뷰 반영 — 2026-12-05
+
+- PR #54의 비실적 공시 탐색 중단과 기업별 수집 실패 격리를 수정했다. `FinancialFactExtractor`의 별도 비재무 상태, `StructuredInsightService.hasQuarterlyResults`의 원문/청크 검증과 제한된 예외 처리, runner의 기업별 수집/준비 경계가 핵심이다. 신규 선택 시험8개와 앞선 격리 회귀4개를 포함한다.
+- [기능 리뷰](docs/reviews/pr54-review-fixes-review.md)에 구조·선택 이유·추가 기능·시험 자료 오류와 실제 결함 재현·사용자 점검·남은 한계를 기록했다. 원본 수치와 인용 검증·사람 승인 정책을 낮추지 않았고 웹·Python 연구는 수정하지 않았다.
+- Docker Desktop Linux 엔진에 연결하고 격리 Redis/OpenSearch 정상 상태를 확인했다. 집중28개/JAR, 전체 Java205개/실제 OpenSearch4개(실패·오류·생략0), 자동화 계약5개와 로컬 Docker 이미지 빌드가 통과했다. 이미지 ID·실행 로그는 상세 리뷰에 기록했다. 원격 게이트는 push 이후 별도 확인한다. 실제 SEC/Gemini·내용 승인/공개·AWS 자동화 활성화는 이번 검증이 아니다.
+- Learner's High 대조: p.6 원문/청크 정합성, p.12 실제 결함 재현과 동일 회귀 통과, p.13 비재무 자료의 생성 거부를 코드/시험에 연결했다. 실제 모델 품질이나 운영 복구 성공으로 확장하지 않는다.

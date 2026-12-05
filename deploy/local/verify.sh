@@ -7,6 +7,7 @@ mkdir -p build
 exec > >(tee build/local-validation.log) 2>&1
 engine=$(docker info --format '{{.OSType}}')
 test "$engine" = linux || { echo 'A local Linux Docker engine is required'; exit 1; }
+python3 -B -m unittest discover -s deploy -p test_insight_refresh.py -v
 compose=(docker compose -p shockgraph-local-validation -f deploy/search/compose.yaml -f deploy/local/compose.yaml)
 "${compose[@]}" config --quiet
 "${compose[@]}" up -d --wait --wait-timeout 300

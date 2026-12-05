@@ -14,6 +14,11 @@ import org.jsoup.nodes.Element;
 
 /** Conservative source adapters. Unsupported/ambiguous facts are never guessed. */
 public final class FinancialFactExtractor {
+    // Absence is skippable only when the source has no recognizable financial content.
+    // Unsupported financial presentations remain errors rather than selecting an older report.
+    private static final Pattern FINANCIAL_CONTENT = Pattern.compile(
+        "(?i)\\b(revenues?|sales|earnings|financial (?:results|statements)|profits?|losses?|margins?"
+        + "|(?:operating|net) income|cash flows?|capital expenditures?|EPS|EBITDA|ARPU)\\b|\\p{Sc}\\s*[0-9]");
     private static final Map<String, String> METRICS = Map.ofEntries(
         Map.entry("revenuefromcontractwithcustomerexcludingassessedtax", "revenue"),
         Map.entry("revenues", "revenue"), Map.entry("salesrevenuenet", "revenue"),
@@ -86,8 +91,18 @@ public final class FinancialFactExtractor {
                 } else facts.add(new FinancialFact("f"+(facts.size()+1),item.metric(),item.value(),item.unit(),item.start(),item.end(),item.basis(),item.segment(),item.rawValue(),item.location(),item.kind(),item.qualifier(),item.excerpt()));
             }
         }
-        if (facts.isEmpty()) throw new IllegalStateException("No supported, unambiguous financial facts");
+        if (facts.isEmpty()) {
+            boolean tagged = doc.getAllElements().stream().anyMatch(e -> e.normalName().equals("ix:nonfraction"));
+            if (tagged || FINANCIAL_CONTENT.matcher(doc.text()).find())
+                throw new IllegalStateException("No supported, unambiguous financial facts");
+            throw new NoFinancialDataException();
+        }
         return List.copyOf(facts);
+    }
+
+    /** A verified non-financial source, distinct from unsupported or corrupt financial content. */
+    static final class NoFinancialDataException extends IllegalStateException {
+        NoFinancialDataException() { super("No supported, unambiguous financial facts: non-financial source"); }
     }
 
     private static String text(Element root, String local) {

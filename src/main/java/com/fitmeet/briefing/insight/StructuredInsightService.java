@@ -73,7 +73,8 @@ public class StructuredInsightService {
     }
 
     public ObjectNode generate(long documentId) {return generate(documentId,false);}
-    public ObjectNode generate(long documentId,boolean retry) {
+    public ObjectNode generate(long documentId,boolean retry) {return generate(documentId,retry,null);}
+    public ObjectNode generate(long documentId,boolean retry,String snapshotId) {
         Source source = source(documentId);
         if(!source.parser().equals(com.fitmeet.briefing.ingestion.FilingChunker.PARSER_VERSION)||!source.chunkVersion().equals(com.fitmeet.briefing.ingestion.FilingChunker.CHUNK_VERSION))
             throw new IllegalStateException("Re-ingest source with current table-context parser before generating");
@@ -132,7 +133,7 @@ public class StructuredInsightService {
                     if(current.value().signum()<0&&p.value().signum()>0) row.putObject("change").put("display","적자 전환").put("operation","PROFIT_TO_LOSS").putArray("factIds").add(current.id()).add(p.id());
                 });
         }
-        var snapshot=evidenceSource.select(documentId);
+        var snapshot=snapshotId==null?evidenceSource.select(documentId):evidenceSource.select(documentId,snapshotId);
         if(snapshot.evidence().isEmpty()||snapshot.evidence().size()>18||snapshot.asOf().isBefore(source.fetched())) throw new IllegalStateException("Invalid topic evidence snapshot");
         int ordinal=0;
         for(var e:snapshot.evidence()) {
@@ -361,6 +362,23 @@ public class StructuredInsightService {
                 rs.getObject(8,LocalDateTime.class).toInstant(ZoneOffset.UTC),rs.getObject(9,LocalDateTime.class).toInstant(ZoneOffset.UTC),rs.getString(10),rs.getString(11)), id)
             .stream().findFirst().orElseThrow(() -> new IllegalArgumentException("Document not found"));
     }
+    /** Deterministic preflight before paid embeddings; an ordinary non-results filing is skippable. */
+    public boolean hasQuarterlyResults(long documentId) {
+        var source=source(documentId);
+        if(!source.parser().equals(com.fitmeet.briefing.ingestion.FilingChunker.PARSER_VERSION)
+                || !source.chunkVersion().equals(com.fitmeet.briefing.ingestion.FilingChunker.CHUNK_VERSION))
+            throw new IllegalStateException("Current parser required");
+        byte[] raw=verifiedRaw(source);
+        parsedHash(documentId);
+        try {
+            return new FinancialFactExtractor().extract(raw,source.symbol(),source.cik()).stream()
+                .anyMatch(f->f.metric().equals("revenue")&&f.kind().equals("ACTUAL")&&f.segment().equals("CONSOLIDATED")
+                    && f.start()!=null&&ChronoUnit.DAYS.between(f.start(),f.end())<=100);
+        } catch(FinancialFactExtractor.NoFinancialDataException absent) {
+            return false;
+        }
+    }
+
     private byte[] verifiedRaw(Source source) {
         String cik = switch (source.symbol()) { case "CAMT" -> "0001109138"; case "SPCX" -> "0001181412"; default -> throw new IllegalArgumentException("Unsupported issuer"); };
         if (!cik.equals(source.cik()) || !source.url().startsWith("https://www.sec.gov/Archives/edgar/data/" + Long.parseLong(cik) + "/")

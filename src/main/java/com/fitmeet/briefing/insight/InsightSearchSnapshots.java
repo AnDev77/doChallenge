@@ -34,7 +34,15 @@ public class InsightSearchSnapshots implements InsightEvidenceSource {
         return id;
     }
     @Override public Snapshot select(long documentId) {
-        String id=env.getRequiredProperty("app.insight.operator.snapshot-id");
+        return select(documentId,env.getRequiredProperty("app.insight.operator.snapshot-id"));
+    }
+    /** Reuse the latest frozen generation for this immutable document; verify it again when selected. */
+    public String reuseOrBuild(long documentId, Instant asOf, int days) {
+        var existing=jdbc.query("SELECT id FROM insight_search_snapshot WHERE document_id=? AND days=? ORDER BY created_at DESC LIMIT 1",
+            (rs,n)->rs.getString(1),documentId,days);
+        return existing.isEmpty()?build(documentId,asOf,days):existing.getFirst();
+    }
+    @Override public Snapshot select(long documentId,String id) {
         var rows=jdbc.query("SELECT index_name,as_of,days,manifest_sha256 FROM insight_search_snapshot WHERE id=? AND document_id=?",
             (rs,n)->new Row(rs.getString(1),rs.getObject(2,LocalDateTime.class).toInstant(ZoneOffset.UTC),rs.getInt(3),rs.getString(4)),id,documentId);
         if(rows.size()!=1) throw new IllegalStateException("No registered snapshot for requested document");
