@@ -368,9 +368,15 @@ public class StructuredInsightService {
         if(!source.parser().equals(com.fitmeet.briefing.ingestion.FilingChunker.PARSER_VERSION)
                 || !source.chunkVersion().equals(com.fitmeet.briefing.ingestion.FilingChunker.CHUNK_VERSION))
             throw new IllegalStateException("Current parser required");
-        return new FinancialFactExtractor().extract(verifiedRaw(source),source.symbol(),source.cik()).stream()
-            .anyMatch(f->f.metric().equals("revenue")&&f.kind().equals("ACTUAL")&&f.segment().equals("CONSOLIDATED")
-                && f.start()!=null&&ChronoUnit.DAYS.between(f.start(),f.end())<=100);
+        byte[] raw=verifiedRaw(source);
+        parsedHash(documentId);
+        try {
+            return new FinancialFactExtractor().extract(raw,source.symbol(),source.cik()).stream()
+                .anyMatch(f->f.metric().equals("revenue")&&f.kind().equals("ACTUAL")&&f.segment().equals("CONSOLIDATED")
+                    && f.start()!=null&&ChronoUnit.DAYS.between(f.start(),f.end())<=100);
+        } catch(FinancialFactExtractor.NoFinancialDataException absent) {
+            return false;
+        }
     }
 
     private byte[] verifiedRaw(Source source) {

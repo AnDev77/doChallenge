@@ -3,6 +3,7 @@ package com.fitmeet.briefing.insight;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fitmeet.briefing.ingestion.*;
 import com.fitmeet.briefing.retrieval.KeywordReadinessService;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
@@ -42,14 +43,16 @@ public class InsightRefreshRunner implements ApplicationRunner {
         var issuers=properties.validatedIssuers();
         if(!issuers.stream().map(SecIssuer::symbol).sorted().toList().equals(List.of("CAMT","SPCX")))
             throw new IllegalStateException("Refresh is scoped to CAMT and SPCX");
-        int saved=ingestion.collect(issuers,properties.getUserAgent(),Path.of(properties.getRawDirectory()),
-            Instant.now(),90,5);
-        int batch; do {batch=readiness.markPendingReady(100);} while(batch==100);
-        var report=mapper.createObjectNode().put("version",1).put("newDocumentVersions",saved);
+        int saved=0;
+        var report=mapper.createObjectNode().put("version",1);
         var results=report.putArray("results"); boolean failed=false;
         for(String symbol:List.of("CAMT","SPCX")) {
             var result=results.addObject().put("symbol",symbol);
             try {
+                var issuer=issuers.stream().filter(value->value.symbol().equals(symbol)).findFirst().orElseThrow();
+                saved+=ingestion.collect(List.of(issuer),properties.getUserAgent(),Path.of(properties.getRawDirectory()),
+                    Instant.now(),90,5);
+                int batch; do {batch=readiness.markPendingReady(symbol,100);} while(batch==100);
                 long doc=latestResults(symbol);
                 result.put("documentId",doc);
                 String snapshot=snapshots.reuseOrBuild(doc,Instant.now(),90);
@@ -60,12 +63,13 @@ public class InsightRefreshRunner implements ApplicationRunner {
                     .put("contentSha256",draft.path("contentSha256").asText())
                     .put("status",draft.path("status").asText())
                     .put("findingCount",draft.path("reviewFindings").size());
-            } catch(RuntimeException error) {
+            } catch(IOException | RuntimeException error) {
                 failed=true;
                 // Do not print provider bodies, credentials, source prose or rejected model output.
                 result.put("status","FAILED").put("errorType",error.getClass().getSimpleName());
             }
         }
+        report.put("newDocumentVersions",saved);
         System.out.println("INSIGHT_REFRESH_V1="+report);
         if(failed) throw new IllegalStateException("Insight refresh incomplete; inspect private operator records");
     }

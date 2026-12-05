@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fitmeet.briefing.ingestion.*;
 import com.fitmeet.briefing.retrieval.KeywordReadinessService;
+import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,5 +65,42 @@ class InsightRefreshRunnerTest {
         env.setProperty("app.insight.operator.action","approve");
         assertThrows(IllegalStateException.class,()->runner.run(new DefaultApplicationArguments()));
         verifyNoInteractions(ingestion,snapshots);
+    }
+
+    @Test void collectionFailureDoesNotPreventOtherIssuerOrUseStaleDrafts() throws Exception {
+        when(ingestion.collect(eq(List.of(properties.getIssuers().getFirst())),anyString(),any(),any(),eq(90),eq(5)))
+            .thenThrow(new IOException("private SEC response"));
+        when(insights.hasQuarterlyResults(7)).thenReturn(true);
+        when(snapshots.reuseOrBuild(eq(7L),any(),eq(90))).thenReturn("s7");
+        when(insights.generate(7,false,"s7")).thenReturn(mapper.createObjectNode().put("status","REVIEW"));
+
+        assertThrows(IllegalStateException.class,()->runner.run(new DefaultApplicationArguments()));
+
+        verify(ingestion).collect(eq(List.of(properties.getIssuers().get(1))),anyString(),any(),any(),eq(90),eq(5));
+        verify(insights,never()).hasQuarterlyResults(3);
+        verify(insights).generate(7,false,"s7");
+        verify(readiness,never()).markPendingReady("CAMT",100);
+        verify(readiness).markPendingReady("SPCX",100);
+    }
+
+    @Test void readinessFailureIsScopedAndDoesNotPreventOtherIssuer() throws Exception {
+        when(readiness.markPendingReady("CAMT",100)).thenThrow(new IllegalStateException("corrupt chunk"));
+        when(insights.hasQuarterlyResults(7)).thenReturn(true);
+        when(snapshots.reuseOrBuild(eq(7L),any(),eq(90))).thenReturn("s7");
+        when(insights.generate(7,false,"s7")).thenReturn(mapper.createObjectNode().put("status","REVIEW"));
+
+        assertThrows(IllegalStateException.class,()->runner.run(new DefaultApplicationArguments()));
+
+        verify(insights,never()).hasQuarterlyResults(3);
+        verify(insights).generate(7,false,"s7");
+        verify(readiness,never()).markPendingReady(100);
+    }
+
+    @Test void interruptionStopsRefreshInsteadOfStartingAnotherPaidRun() throws Exception {
+        when(ingestion.collect(anyList(),anyString(),any(),any(),eq(90),eq(5)))
+            .thenThrow(new InterruptedException("cancelled"));
+        assertThrows(InterruptedException.class,()->runner.run(new DefaultApplicationArguments()));
+        verify(ingestion,times(1)).collect(anyList(),anyString(),any(),any(),eq(90),eq(5));
+        verifyNoInteractions(readiness,insights,snapshots);
     }
 }
