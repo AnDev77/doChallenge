@@ -151,7 +151,7 @@ public class StructuredInsightService {
         input.set("numberCatalog", new InsightNumberRenderer(facts).catalog(mapper));
         var allowedEvidence=new HashSet<String>(); evidenceArray.forEach(e->allowedEvidence.add(e.path("id").asText()));
         var runs=new InsightGenerationRuns(jdbc);
-        String inputHash=hash(("structured-v3|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
+        String inputHash=hash(("structured-v4|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
         var lease=runs.start(inputHash,documentId,snapshot.id(),retry);
         if(lease.existingPublication()!=null) return inspect(lease.existingPublication());
         try {
@@ -161,7 +161,7 @@ public class StructuredInsightService {
         var findings=body.putArray("reviewFindings"); InsightPublicationChecks.findings(body).forEach(findings::add);
         body.putObject("provenance").put("documentId", source.id()).put("rawSha256", source.hash())
             .put("acceptedAt", source.accepted().toString()).put("fetchedAt", source.fetched().toString())
-            .put("extractorVersion", "facts-v2").put("numberPolicyVersion", "source-bound-prose-v1")
+            .put("extractorVersion", "facts-v3").put("numberPolicyVersion", "source-bound-prose-v2")
             .put("snapshotId",snapshot.id()).put("searchIndex",snapshot.index()).put("searchManifestSha256",snapshot.manifestSha256())
             .put("modelVersion",modelVersion).put("inputSha256",inputHash);
         ((ObjectNode)body.path("provenance")).put("parserVersion",source.parser()).put("chunkVersion",source.chunkVersion())
@@ -234,6 +234,10 @@ public class StructuredInsightService {
                     var seen = new HashSet<String>();
                     for (var ref : claim.path("factIds")) if (!ref.isTextual() || !allowed.contains(ref.asText()) || !seen.add(ref.asText()))
                         throw new IllegalStateException("Unknown or duplicate fact reference");
+                    // Canonical catalog tokens explicitly identify verified facts. Complete duplicate metadata
+                    // before applying all existing numeric, kind, evidence and coverage validation.
+                    seen.addAll(numbers.referencedFacts(text));
+                    var normalizedRefs=((ObjectNode)claim).putArray("factIds");seen.stream().sorted().forEach(normalizedRefs::add);
                     if(kind.equals("UNKNOWN")&&!seen.isEmpty()) throw new IllegalStateException("UNKNOWN claim must not assert financial facts");
                     if(facts.stream().anyMatch(f->seen.contains(f.id())&&f.kind().equals("GUIDANCE"))&&!kind.equals("MANAGEMENT_GUIDANCE")) throw new IllegalStateException("Guidance presented as actual fact or interpretation");
                     var citations=new LinkedHashSet<String>(); claim.path("evidenceIds").forEach(e->citations.add(e.asText()));

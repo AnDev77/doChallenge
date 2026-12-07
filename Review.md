@@ -444,3 +444,11 @@ Learner's High 대조: DB 정합성 p.6과 AI 비용/품질 p.13의 질문을 �
 - [기능 리뷰](docs/reviews/pr54-review-fixes-review.md)에 구조·선택 이유·추가 기능·시험 자료 오류와 실제 결함 재현·사용자 점검·남은 한계를 기록했다. 원본 수치와 인용 검증·사람 승인 정책을 낮추지 않았고 웹·Python 연구는 수정하지 않았다.
 - Docker Desktop Linux 엔진에 연결하고 격리 Redis/OpenSearch 정상 상태를 확인했다. 집중28개/JAR, 전체 Java205개/실제 OpenSearch4개(실패·오류·생략0), 자동화 계약5개와 로컬 Docker 이미지 빌드가 통과했다. 이미지 ID·실행 로그는 상세 리뷰에 기록했다. 원격 게이트는 push 이후 별도 확인한다. 실제 SEC/Gemini·내용 승인/공개·AWS 자동화 활성화는 이번 검증이 아니다.
 - Learner's High 대조: p.6 원문/청크 정합성, p.12 실제 결함 재현과 동일 회귀 통과, p.13 비재무 자료의 생성 거부를 코드/시험에 연결했다. 실제 모델 품질이나 운영 복구 성공으로 확장하지 않는다.
+
+## 실제 공시 오류 수정 통합 — 2026-12-07
+
+PR #54 원격 7905568의 비실적 판별·무결성·기업별 실패 격리를 보존하고, 미커밋 상태였던 수치 토큰 참조·SPCX 사업부/주석 단위·가정적 실적 제외·현금유출 구분 수정을 통합했다. [파일·설계·오류·시험·남은 인수 기록](docs/reviews/pr54-real-source-integration-review.md)을 따른다. 집중98개(실패·오류·생략0)/JAR·인프라5개 및 실제 CAMT30/SPCX66 facts 추출과 주요 원문 값11/14개 대조가 통과했다. 전체 Redis/OpenSearch·Docker·새 CI·실제 Gemini 내용/공개·자동화는 이번 결과로 대체하지 않는다.
+
+Learner's High 대조: p.6 해시/정책 버전, p.12 실패 회귀 재실행·실제 원문 감사, p.13 수치 토큰과 검증 근거 연결에 적용했다. 모델 의미 품질과 운영 인수는 별도다.
+
+2026-12-07 09:26 KST 로컬 최종: Ubuntu Docker 연결 후 이 통합 트리의 verify.sh를 직접 실행했다. Java213·실제 OpenSearch4 모두 실패·오류·생략0, 인프라5개, JAR·Docker 및 LOCAL_VALIDATION_PASSED를 확인했다. 로그 build/local-validation.log, 로컬 이미지 manifest list sha256:f523daea72877794d3072eb44885e68a4d6116c17b21091e905d4a217863c9ca. 초기 WSL 접근 제한은 승인된 실행으로 해소했다. 새 원격 CI·운영 콘텐츠/배포/자동화 인수는 별도다.

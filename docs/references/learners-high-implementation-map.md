@@ -51,3 +51,9 @@ p.6의 조건부 갱신은 StructuredInsightService.approve와 V5에서, p.12 �
 ## 비실적 공시 선택과 무결성 회귀 — 2026-12-05
 
 p.6 정합성은 StructuredInsightService.hasQuarterlyResults의 원문/파싱 해시와 KeywordReadinessService의 종목별 트랜잭션, p.12 장애 검증은 InsightResultSelectionTest·InsightRefreshRunnerTest·EvidenceRetrieverTest에 연결했다. Java 전체205/OpenSearch4, 실패·오류·생략0과 자동화 계약5개 통과다. 비재무 자료 분류는 보수적인 코드 규칙이며 p.13의 실제 Gemini 의미/수치 품질 검증은 별도다. [기능 리뷰](../reviews/pr54-review-fixes-review.md).
+
+## 실제 원문 기반 통합 검증 — 2026-12-07
+
+p.6 원문/청크 해시 및 생성 정책 버전, p.12 실패 회귀 재실행/원문 해시 고정 감사, p.13 수치 토큰의 정확한 사실 참조 연결을 보완했다. 통합 집중98개·JAR·인프라5개가 통과했다. 실제 원문에서 CAMT30/SPCX66 facts를 추출하고 주요 값11/14개를 대조했다. 전체 엔진·Docker·새 CI·실제 Gemini 의미/공개·자동화 검증 완료를 뜻하지 않는다. [상세 리뷰](../reviews/pr54-real-source-integration-review.md).
+
+2026-12-07 09:26 KST 로컬 최종: Ubuntu Docker 연결 후 이 통합 트리의 verify.sh를 직접 실행했다. Java213·실제 OpenSearch4 모두 실패·오류·생략0, 인프라5개, JAR·Docker 및 LOCAL_VALIDATION_PASSED를 확인했다. 로그 build/local-validation.log, 로컬 이미지 manifest list sha256:f523daea72877794d3072eb44885e68a4d6116c17b21091e905d4a217863c9ca. 초기 WSL 접근 제한은 승인된 실행으로 해소했다. 새 원격 CI·운영 콘텐츠/배포/자동화 인수는 별도다.

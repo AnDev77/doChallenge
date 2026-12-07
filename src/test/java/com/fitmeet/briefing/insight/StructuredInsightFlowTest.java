@@ -99,6 +99,38 @@ class StructuredInsightFlowTest {
             assertThatThrownBy(() -> service.published(id)).hasMessageContaining("snapshot changed");
         }
     }
+    @Test void selectionSkipsNonResultsButCannotHideAnUnsupportedFinancialFiling() throws Exception {
+        var jdbc=database();
+        for(String text:List.of("<h1>Change in directors</h1><p>The board appointed a new independent director.</p>","<h1>Quarterly results</h1><p>Quarterly financial results use a new unsupported presentation.</p>")) {
+            var raw=new RawFilingStore().save(directory,text.getBytes(StandardCharsets.UTF_8));
+            new FilingDocumentRepository(jdbc).save(new SecFiling(new SecIssuer("SPCX","0001181412",Set.of("8-K")),
+                "0001181412-26-000002","8-K",Instant.parse("2026-11-04T00:00:00Z"),"report.htm"),Instant.parse("2026-12-03T00:00:00Z"),raw,FilingChunker.chunks(text.getBytes(StandardCharsets.UTF_8)));
+            long id=jdbc.queryForObject("SELECT MAX(id) FROM rag_document",Long.class);
+            var service=new StructuredInsightService(jdbc,(a,b)->{throw new AssertionError("Preflight must not call model");},new ObjectMapper(),directory.toString(),evidence(jdbc));
+            if(text.contains("Quarterly results"))assertThatThrownBy(()->service.hasQuarterlyResults(id)).hasMessageContaining("No supported");
+            else assertThat(service.hasQuarterlyResults(id)).isFalse();
+        }
+    }
+    @Test void canonicalNumberTokensSupplyMissingDuplicateMetadataWithoutChangingTheirValues() throws Exception {
+        var jdbc=database();long document=seed(jdbc,"CAMT");
+        var mapper=new ObjectMapper();
+        var service=new StructuredInsightService(jdbc,(instruction,input)->{
+            try {
+                var output=mapper.readTree(completeOutput(input));
+                for(var section:output.path("sections")) for(var claim:section.path("claims"))
+                    ((com.fasterxml.jackson.databind.node.ObjectNode)claim).putArray("factIds");
+                return output.toString();
+            }catch(Exception e){throw new IllegalStateException(e);}
+        },mapper,directory.toString(),evidence(jdbc));
+        var draft=service.generate(document);
+        var claim=draft.path("sections").get(0).path("claims").get(0);
+        assertThat(claim.path("factIds")).isNotEmpty();
+        assertThat(claim.path("evidenceIds").findValuesAsText("missing")).isEmpty();
+        assertThat(claim.path("text").asText()).contains("1억 6,130만 달러").doesNotContain("{{");
+        assertThat(draft.path("reviewFindings")).isEmpty();
+        var published=service.approve(draft.path("publicationId").asText(),draft.path("contentSha256").asText(),"test");
+        assertThat(published.path("status").asText()).isEqualTo("PUBLISHED");
+    }
     @Test void unknownFactsAndInventedNumbersDoNotPersist() throws Exception {
         var jdbc = database(); long document = seed(jdbc,"CAMT");
         for (String response : List.of(output("missing"), output("f1").replace("보고 기간", "2027년"), output("f1")+" {}")) {

@@ -71,6 +71,13 @@ tasks.named('compileTestJava') {
     source sourceSets.main.java
 }
 
+// Explicit full public SEC-file audit. No network, production DB, or model key; never part of normal tests.
+tasks.register('liveFilingFacts', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.fitmeet.briefing.insight.LiveFilingFactAudit'
+}
+
 // Never runs as part of test/check/build. Secrets are supplied only to this task.
 tasks.register('smtpDeliverySmoke', JavaExec) {
     dependsOn testClasses

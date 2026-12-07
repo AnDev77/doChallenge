@@ -25,7 +25,7 @@ public final class FinancialFactExtractor {
         Map.entry("grossprofit", "gross_profit"), Map.entry("operatingincomeloss", "operating_income"),
         Map.entry("netincomeloss", "net_income"), Map.entry("earningspersharediluted", "eps_diluted"),
         Map.entry("netcashprovidedbyusedinoperatingactivities", "operating_cash_flow"),
-        Map.entry("paymentstoacquirepropertyplantandequipment", "capital_expenditure"));
+        Map.entry("paymentstoacquirepropertyplantandequipment", "ppe_cash_outflow"));
 
     public List<FinancialFact> extract(byte[] raw, String symbol, String cik) {
         var doc = Jsoup.parse(new String(raw, StandardCharsets.UTF_8));
@@ -69,6 +69,7 @@ public final class FinancialFactExtractor {
             if (Math.abs(scale) > 12) throw new IllegalArgumentException("Unsupported iXBRL scale");
             BigDecimal value = new BigDecimal(literal.replace(",", "")).scaleByPowerOfTen(scale);
             if (el.attr("sign").equals("-")) value = value.negate();
+            if(metric.equals("ppe_cash_outflow")) value=value.abs().negate(); // Payment magnitude -> cash-flow outflow.
             var start = startText.isBlank() ? null : LocalDate.parse(startText);
             var end = LocalDate.parse(endText);
             String key = metric + ":" + start + ":" + end;
@@ -87,7 +88,7 @@ public final class FinancialFactExtractor {
                     && java.util.Objects.equals(f.start(),item.start()) && f.end().equals(item.end())
                     && f.basis().equals(item.basis()) && f.segment().equals(item.segment())).findFirst();
                 if (same.isPresent()) {
-                    if (same.get().value().compareTo(item.value())!=0) throw new IllegalArgumentException("Conflicting source facts");
+                    if (same.get().value().compareTo(item.value())!=0) throw new IllegalArgumentException("Conflicting source facts: "+item.metric()+" / "+item.segment()+" / "+item.start()+".."+item.end()+" / "+same.get().value()+" != "+item.value()+" / "+item.location());
                 } else facts.add(new FinancialFact("f"+(facts.size()+1),item.metric(),item.value(),item.unit(),item.start(),item.end(),item.basis(),item.segment(),item.rawValue(),item.location(),item.kind(),item.qualifier(),item.excerpt()));
             }
         }
