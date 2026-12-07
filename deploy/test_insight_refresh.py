@@ -1,3 +1,5 @@
+import ast
+import base64
 import json
 from pathlib import Path
 import sys
@@ -14,6 +16,18 @@ def report():
         for s,i in [('CAMT',2),('SPCX',7)]]}
 
 class RefreshInfrastructureTest(unittest.TestCase):
+    def test_fixed_launcher_preserves_source_without_ssm_parameter_interpolation(self):
+        commands=render()['mainSteps'][0]['inputs']['runCommand']
+        self.assertNotIn('{{', '\n'.join(commands))
+        self.assertNotIn('}}', '\n'.join(commands))
+        launcher=ast.parse('\n'.join(commands[1:-1]))
+        call=launcher.body[1].value.args[0]
+        self.assertEqual(call.func.id,'compile')
+        encoded=call.args[0].args[0].value
+        original=Path(__file__).with_name('insight_refresh').joinpath('run.py').read_text(encoding='utf-8').encode('utf-8')
+        self.assertEqual(base64.b64decode(encoded,validate=True),original)
+        compile(base64.b64decode(encoded),'<fixed-insight-refresh>','exec')
+
     def test_no_draft_or_unknown_fields_are_forwarded(self):
         data=report()
         self.assertEqual(data,safe_report('INSIGHT_REFRESH_V1='+json.dumps(data)))

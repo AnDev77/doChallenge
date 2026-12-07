@@ -110,3 +110,9 @@ Learner's High 대조: DB 정합성 p.6과 AI 비용/품질 p.13의 질문을 �
 실제 SPCX 원문의 사업부 표 문맥·재무 주석 단위·가정적 실적과 실제 실적 구분 및 유형자산 취득 현금유출을 보완하고, 검증된 숫자 토큰의 사실 참조 누락을 수정했다. 집중98개·JAR·인프라5개 및 실제 CAMT/SPCX 원문 주요 수치11/14개 대조를 통과했다. 전체 엔진/이미지·새 원격 CI·실제 Gemini 의미 정확도·두 콘텐츠 공개·자동화 운영 성과는 확인 전까지 완료형 표현에서 제외한다. [상세 근거](../reviews/pr54-real-source-integration-review.md).
 
 2026-12-07 09:26 KST 로컬 최종: Ubuntu Docker 연결 후 이 통합 트리의 verify.sh를 직접 실행했다. Java213·실제 OpenSearch4 모두 실패·오류·생략0, 인프라5개, JAR·Docker 및 LOCAL_VALIDATION_PASSED를 확인했다. 로그 build/local-validation.log, 로컬 이미지 manifest list sha256:f523daea72877794d3072eb44885e68a4d6116c17b21091e905d4a217863c9ca. 초기 WSL 접근 제한은 승인된 실행으로 해소했다. 새 원격 CI·운영 콘텐츠/배포/자동화 인수는 별도다.
+
+## 자동 갱신 SSM 변수 해석 오류 — 2026-12-07
+
+실제 설치에서 Docker Go template가 SSM 변수로 해석돼 실패했다. 고정 helper를 동일 바이트의 base64 payload로 전달하도록 renderer를 보완하고 원본 동일성·이중 중괄호 부재·구문 회귀를 추가했다. 로컬 계약6개 통과이며 Java/Docker 입력은 PR54 전체213/OpenSearch4 검증과 같다. 권한·실행 로직은 바꾸지 않는다. [오류·구조·검증·남은 조건](../reviews/insight-refresh-ssm-render-review.md).
+
+Learner's High 대조: p.12의 모의 검사와 실제 서비스 검증을 구분해 재현을 회귀로 추가했다. 실제 자동 실행은 별도 인수다.
