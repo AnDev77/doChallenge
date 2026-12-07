@@ -231,6 +231,8 @@ class StructuredInsightFlowTest {
         claim.putArray("factIds").add("f1").add("f2");
         var service = new StructuredInsightService(jdbc,(instruction,input) -> {
             assertThat(instruction).contains("numbers INLINE").doesNotContain("Do not put numeric literals");
+            assertThat(instruction).contains("EVERY numeric expression","Never type digits outside catalog tokens",
+                "do not omit any required numeric facts");
             assertThat(input).contains("{{yoy:f1:f2}}", "28.0%", "numberCatalog");
             var full=(com.fasterxml.jackson.databind.node.ObjectNode) mapper.valueToTree(read(completeOutput(input)));
             full.put("title",answer.path("title").asText());
