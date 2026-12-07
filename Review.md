@@ -480,3 +480,9 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 [기능 리뷰](docs/reviews/insight-numeric-generation-diagnostics-review.md): StructuredInsightService 생성 지시/정책 v7, InsightFailureDiagnostics, RefreshRunner 비공개 고정 코드와 시험을 변경했다. 실제 SPCX VALIDATION 실패를 확인하고 서버 수치 렌더링·검증을 유지하며 모델 입력 형식을 명확히 한다. 공개 CI 계약·자동 승인/임의 실행 권한은 추가하지 않는다. 로컬·CI·실자료 결과는 별도 기록한다.
 
 Learner's High 대조: p.9~10 관측 필드·p.12 실패 재현·p.13 수치 표시 경계. 검증하지 않은 모델 성공률·운영 부하 성과는 주장하지 않는다.
+
+## 2026-12-07 공시 유형 숫자 경계
+
+[리뷰](docs/reviews/source-form-number-context-review.md): InsightNumberRenderer/StructuredInsightService의 검증된 Source.form 카탈로그와 UnverifiedInsightNumberException 제한 진단을 추가했다. `10-Q` 같은 원문 유형 식별자까지 재무 숫자로 거부되는 별도 재현 오류를 보완한다. 실제 SPCX NUMBER_GROUNDING의 정확한 문자열은 아직 미확인이다. 금융 수치·기간 검증·기존 자동화/승인 권한은 유지한다. 생성·공개 회귀와 로컬/CI/실제 모델 결과는 구분한다.
+
+Learner's High 대조: p.9~10 제한 관측, p.12 경계 재현·부정 시험, p.13 올바른 식별자/수치 표시. 근거 경로는 위 리뷰다.

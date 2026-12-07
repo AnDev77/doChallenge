@@ -38,6 +38,12 @@ final class InsightNumberRenderer {
         }
     }
 
+    InsightNumberRenderer(List<FinancialFact> facts,String sourceForm) {
+        this(facts);
+        if(sourceForm!=null&&Set.of("6-K","8-K","10-Q","10-K").contains(sourceForm))
+            add("source-form",List.of(),"SOURCE_FORM",null,sourceForm);
+    }
+
     ArrayNode catalog(ObjectMapper mapper) {
         var array = mapper.createArrayNode();
         expressions.forEach((key, item) -> {
@@ -74,7 +80,7 @@ final class InsightNumberRenderer {
             while (matches.find()) for (int i = matches.start(); i < matches.end(); i++) masked.setCharAt(i, ' ');
         }
         if (masked.codePoints().anyMatch(Character::isDigit))
-            throw new IllegalStateException("Number not grounded in referenced facts or verified calculation; use number catalog");
+            throw new UnverifiedInsightNumberException(masked.toString());
         return result;
     }
 
