@@ -486,3 +486,9 @@ Learner's High 대조: p.9~10 관측 필드·p.12 실패 재현·p.13 수치 표
 [리뷰](docs/reviews/source-form-number-context-review.md): InsightNumberRenderer/StructuredInsightService의 검증된 Source.form 카탈로그와 UnverifiedInsightNumberException 제한 진단을 추가했다. `10-Q` 같은 원문 유형 식별자까지 재무 숫자로 거부되는 별도 재현 오류를 보완한다. 실제 SPCX NUMBER_GROUNDING의 정확한 문자열은 아직 미확인이다. 금융 수치·기간 검증·기존 자동화/승인 권한은 유지한다. 생성·공개 회귀와 로컬/CI/실제 모델 결과는 구분한다.
 
 Learner's High 대조: p.9~10 제한 관측, p.12 경계 재현·부정 시험, p.13 올바른 식별자/수치 표시. 근거 경로는 위 리뷰다.
+
+## 2026-12-07 분기·누적 실적 전체 설명
+
+[리뷰](docs/reviews/quarter-ytd-insight-coverage-review.md): StructuredInsightService의 requiredCoverage/하이라이트8개/CapEx-현금 구분, SPCX 세 주제 질의, 표시 반복어 정리와 회귀를 추가했다. 실제 자동 생성의 누적 지표7개 누락이 수정 근거다. 계획의 핵심 숫자와 기간을 줄이지 않는다. 모델 최대2회·승인·공개·원문 무결성 경계는 유지한다. 로컬/CI/실제 재생성 결과는 별도로 기록한다.
+
+Learner's High 대조: p.12 실제 누락 재현·회귀, p.13 수치/기간·현금 지표 구분, p.9~10 작업 성공과 품질의 분리. 구현 파일·시험과 미완료는 위 리뷰에 명시한다.

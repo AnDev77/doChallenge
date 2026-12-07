@@ -38,7 +38,7 @@ public class StructuredInsightService {
         Return exactly {"title":"...","sections":[...]} with three sections whose ids are
         highlights, guidance, risks, in that order. Each section has id,title,claims. Each claim has
         id,text,kind,factIds,evidenceIds. kind is FACT,INTERPRETATION,MANAGEMENT_GUIDANCE,UNKNOWN.
-        Use 1-4 claims per section, each <=1000 characters. Explain material changes, management outlook,
+        Use 1-8 highlights claims and 1-4 claims in each other section, each <=1000 characters. Explain material changes, management outlook,
         specific risks and missing information. Acknowledge absent guidance rather than inventing it.
         Include substantive numbers INLINE in prose: amounts, periods and material changes.
         Highlights must state the latest quarterly revenue amount in the sentence, not just reference its fact ID.
@@ -55,6 +55,7 @@ public class StructuredInsightService {
         dates or calculations. Use same-period/same-basis comparisons only. Calculated rates are rounded to one
         decimal from the supplied figures; describe them as 약 ... and distinguish them from company-reported rates.
         Percent margin changes use %p, not growth %. Cite the actual evidence IDs supplied for each claim.
+        Explicitly explain supplied margin or ARPU declines using their pp/yoy tokens; never say all metrics grew.
         Every non-UNKNOWN claim must have evidenceIds. Financial facts include their own evidence references.
         Use MANAGEMENT_GUIDANCE for any claim using GUIDANCE facts; preserve approximate/greater-than qualifiers.
         State each referenced guidance amount AND its period inline using value/period tokens.
@@ -65,12 +66,19 @@ public class StructuredInsightService {
         with backlog (수주잔고), GAAP with adjusted metrics, a quarter with year-to-date cash flow,
         or service lines with people. Include opposing or limiting evidence, not only positive facts.
         requiredFactIds lists the core facts that MUST be discussed with their values and periods.
+        requiredCoverage is the mandatory checklist with exact periodToken and valueToken for EVERY core fact.
+        Cover EVERY entry, including quarter AND year-to-date entries with the same metric or period end.
+        For SPCX use separate highlights for quarterly consolidated results; year-to-date consolidated results;
+        operating cash flow and investment; quarterly segment revenue; year-to-date segment revenue;
+        service lines and quarterly AND year-to-date ARPU. Use up to eight claims instead of dropping entries.
+        capital_expenditure is company-reported investment, not a cash-flow measure. Never call it cash outflow.
+        Only ppe_cash_outflow measures cash paid for property and equipment. Do not conflate these metrics.
         Cover GAAP AND non-GAAP margins/EPS, profit, cash flow and every supplied segment/KPI.
-        Split highlights into up to four concise claims, each <=1000 characters, with ALL five claim fields.
+        Split highlights into up to eight concise claims, each <=1000 characters, with ALL five claim fields.
         Use exact supplied evidence IDs, never chunk numbers or sourceVersionId as evidence IDs.
         Discuss concrete source-specific risks with evidenceIds and FACT or INTERPRETATION kind.
         UNKNOWN is for actual information gaps, not a substitute for risk paragraphs provided in evidence.
-        Catalog displays already include 약/초과 and periods already include 연간. Do not repeat them.
+        Catalog displays already include 약/초과 and periods already include 연간/누적/기준. Do not repeat them.
         Use natural Korean particles: 달러로, 달러를, 달러/주로; never 달러으로 or 달러을.
         """;
 
@@ -163,10 +171,16 @@ public class StructuredInsightService {
         input.set("facts", factArray.deepCopy());
         input.set("evidence",evidenceArray.deepCopy());
         input.set("numberCatalog", new InsightNumberRenderer(facts,source.form()).catalog(mapper));
-        var requirements=input.putArray("requiredFactIds");InsightPublicationChecks.requiredFactIds(body).forEach(requirements::add);
+        var requiredIds=InsightPublicationChecks.requiredFactIds(body);
+        var requirements=input.putArray("requiredFactIds");requiredIds.forEach(requirements::add);
+        var coverage=input.putArray("requiredCoverage");
+        for(var fact:facts) if(requiredIds.contains(fact.id())) coverage.addObject()
+            .put("factId",fact.id()).put("label",FinancialMetricLabels.label(fact))
+            .put("period",InsightNumberRenderer.period(fact)).put("value",InsightNumberRenderer.display(fact))
+            .put("periodToken","{{period:"+fact.id()+"}}").put("valueToken","{{value:"+fact.id()+"}}");
         var allowedEvidence=new HashSet<String>(); evidenceArray.forEach(e->allowedEvidence.add(e.path("id").asText()));
         var runs=new InsightGenerationRuns(jdbc);
-        String inputHash=hash(("structured-v8|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
+        String inputHash=hash(("structured-v9|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
         var lease=runs.start(inputHash,documentId,snapshot.id(),retry);
         if(lease.existingPublication()!=null) return inspect(lease.existingPublication());
         try {
@@ -176,7 +190,7 @@ public class StructuredInsightService {
         var findings=body.putArray("reviewFindings"); InsightPublicationChecks.findings(body).forEach(findings::add);
         body.putObject("provenance").put("documentId", source.id()).put("rawSha256", source.hash())
             .put("acceptedAt", source.accepted().toString()).put("fetchedAt", source.fetched().toString())
-            .put("extractorVersion", "facts-v3").put("numberPolicyVersion", "source-bound-prose-v3")
+            .put("extractorVersion", "facts-v3").put("numberPolicyVersion", "source-bound-prose-v4")
             .put("snapshotId",snapshot.id()).put("searchIndex",snapshot.index()).put("searchManifestSha256",snapshot.manifestSha256())
             .put("modelVersion",modelVersion).put("inputSha256",inputHash);
         ((ObjectNode)body.path("provenance")).put("parserVersion",source.parser()).put("chunkVersion",source.chunkVersion())
@@ -219,6 +233,8 @@ public class StructuredInsightService {
                 + "Keep useful numbers in the explanation. Use supplied numberCatalog tokens inline, "
                 + "and include every referenced fact ID. Use catalog periods and server calculations; "
                 + "do not guess or recompute missing values. "
+                + "Cover EVERY requiredCoverage entry with its periodToken and valueToken, including year-to-date metrics. "
+                + "Use up to eight highlights claims; never omit cash flow, cumulative profit, segment periods or ARPU periods. "
                 + "Use 영업 파이프라인, never 판매망. Keep the required schema and all three sections.";
             if(rejected instanceof UnverifiedInsightNumberException number)
                 repair+="\nUnverified numeric tokens in "+number.field()+": "+number.clues()
@@ -255,10 +271,11 @@ public class StructuredInsightService {
             var used = new HashSet<String>();
             int i = 0;
             for (var section : value.path("sections")) {
+                int maxClaims=i==0?8:4;
                 if (section.size() != 3 || !List.of("highlights", "guidance", "risks").get(i++).equals(section.path("id").asText())
                     || !section.path("title").isTextual() || section.path("title").asText().isBlank()
                     || section.path("title").asText().length() > 100 || !section.path("claims").isArray()
-                    || section.path("claims").isEmpty() || section.path("claims").size() > 4) throw new IllegalStateException("Invalid model section");
+                    || section.path("claims").isEmpty() || section.path("claims").size() > maxClaims) throw new IllegalStateException("Invalid model section");
                 for (var claim : section.path("claims")) {
                     String kind = claim.path("kind").asText(), text = claim.path("text").asText();
                     if(claim.size()!=5||!claim.path("factIds").isArray()||!claim.path("evidenceIds").isArray())

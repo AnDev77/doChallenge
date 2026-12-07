@@ -276,6 +276,45 @@ class StructuredInsightFlowTest {
         assertThat(calls).hasValue(2);assertThat(draft.path("reviewFindings")).isEmpty();
         assertThat(draft.path("title").asText()).doesNotContain("REJECTED_PRIVATE_SENTENCE","9999");
     }
+    @Test void mandatoryCoveragePairsEveryRequiredFactWithItsOwnPeriodAndValueTokens() throws Exception {
+        var jdbc=database();long document=seed(jdbc,"SPCX");var mapper=new ObjectMapper();
+        var service=new StructuredInsightService(jdbc,(instruction,input)->{
+            var data=read(input);var required=new java.util.HashSet<String>();
+            data.path("requiredFactIds").forEach(id->required.add(id.asText()));
+            var covered=new java.util.HashSet<String>();
+            for(var entry:data.path("requiredCoverage")) {
+                var fact=java.util.stream.StreamSupport.stream(data.path("facts").spliterator(),false)
+                    .filter(f->f.path("id").asText().equals(entry.path("factId").asText())).findFirst().orElseThrow();
+                String id=fact.path("id").asText();covered.add(id);
+                assertThat(entry.path("value").asText()).isEqualTo(fact.path("display").asText());
+                assertThat(entry.path("periodToken").asText()).isEqualTo("{{period:"+id+"}}");
+                assertThat(entry.path("valueToken").asText()).isEqualTo("{{value:"+id+"}}");
+                if(fact.path("metric").asText().equals("operating_cash_flow"))
+                    assertThat(entry.path("period").asText()).contains("누적");
+            }
+            assertThat(covered).isEqualTo(required);
+            assertThat(instruction).contains("quarter AND year-to-date","not a cash-flow measure");
+            return completeOutput(input);
+        },mapper,directory.toString(),evidence(jdbc));
+        assertThat(service.generate(document).path("reviewFindings")).isEmpty();
+    }
+    @Test void eightHighlightsPreserveCoreNumbersAndNinthClaimIsRejected() throws Exception {
+        for(int count:List.of(8,9)) {
+            var jdbc=database();long document=seed(jdbc,"CAMT");var mapper=new ObjectMapper();
+            var service=new StructuredInsightService(jdbc,(instruction,input)->{
+                var value=(com.fasterxml.jackson.databind.node.ObjectNode)read(completeOutput(input));
+                var claims=(com.fasterxml.jackson.databind.node.ArrayNode)value.path("sections").get(0).path("claims");
+                var original=claims.get(0).deepCopy();
+                for(int n=1;n<count;n++)claims.add(((com.fasterxml.jackson.databind.node.ObjectNode)original.deepCopy()).put("id","extra"+n));
+                return value.toString();
+            },mapper,directory.toString(),evidence(jdbc));
+            if(count==8) {
+                var draft=service.generate(document);assertThat(draft.path("sections").get(0).path("claims")).hasSize(8);
+                assertThat(draft.path("reviewFindings")).isEmpty();
+                assertThat(service.approve(draft.path("publicationId").asText(),draft.path("contentSha256").asText(),"test-reviewer").path("status").asText()).isEqualTo("PUBLISHED");
+            } else assertThatThrownBy(()->service.generate(document)).hasMessageContaining("Invalid model section");
+        }
+    }
 
     @Test void summaryWithoutRevenueAmountIsRejectedDespiteValidFactReference() throws Exception {
         var jdbc = database(); long document = seed(jdbc,"CAMT");

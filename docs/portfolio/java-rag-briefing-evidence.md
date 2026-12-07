@@ -136,3 +136,5 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 2026-12-07 실제 관찰: PR57 배포 후 CAMT finding0, SPCX VALIDATION 실패. 동결 벡터 재사용280/신규0 및1336/신규7 확인. 숫자 검증 실패를 완료 사례로 쓰지 않는다. 생성 표현·고정 진단 코드 보완의 로컬/CI·재생성 결과는 [리뷰](../reviews/insight-numeric-generation-diagnostics-review.md)에 후속 기록한다.
 
 2026-12-07: PR58 배포 후 자동 수집 newDocumentVersions0·동결 snapshot 재사용을 확인했으나 SPCX 숫자 검증 실패는 남았다. [공시 유형 숫자 경계 리뷰](../reviews/source-form-number-context-review.md)에 재현/보완과 실제 미검증을 기록한다. 첫 두 공개·완전한 자동화 성공으로 표현하지 않는다.
+
+2026-12-07: PR59 실제 자동 생성은 CAMT finding0/SPCX finding7로 저장됐다. 이는 두 기업 품질 합격/공개 완료가 아니다. [분기·누적 보완 리뷰](../reviews/quarter-ytd-insight-coverage-review.md)에 지표7개·필수 값/기간 체크리스트·8개 하이라이트·현금/투자 구분을 기록한다. 실제 생성 성공과 사용자 공개는 별도 후속 근거가 필요하다.

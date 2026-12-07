@@ -52,7 +52,11 @@ public class InsightSearchSnapshots implements InsightEvidenceSource {
         var meta=metadata(row.index());
         if(!row.manifest().equals(meta.path("manifest_sha256").asText())) throw new IllegalStateException("Registered search manifest changed");
         var found=new LinkedHashMap<Long,Evidence>(); var search=search(row.index(),"hybrid");
-        for(String topic:List.of("사업 변화 매출 수익성 business operating results demand segment performance",
+        for(String topic:source.symbol().equals("SPCX")?List.of(
+            "사업 및 연결 범위 business segment operating results xAI acquisition common control retrospectively restated consolidated comparability",
+            "경영진 전망 management outlook guidance expectations capital investment data centers",
+            "위험 불확실성 risks uncertainty financing liquidity cash flows launch regulatory acquisitions merger consolidation comparability"):
+            List.of("사업 변화 매출 수익성 business operating results demand segment performance",
             "경영진 전망 가이던스 management outlook guidance expectations backlog sales pipeline",
             "위험 불확실성 risks uncertainty forward-looking statements actual results differ materially supply chain export restrictions merger consolidation comparability")) {
             var results=search.searchDocument(source.symbol(),topic,row.asOf(),row.days(),8,documentId).stream()
