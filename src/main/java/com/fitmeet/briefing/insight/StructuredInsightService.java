@@ -25,6 +25,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 @Service
 public class StructuredInsightService {
+    private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(StructuredInsightService.class);
     private final JdbcTemplate jdbc;
     private final BriefingModel model;
     private final ObjectMapper mapper;
@@ -42,7 +43,10 @@ public class StructuredInsightService {
         Include substantive numbers INLINE in prose: amounts, periods and material changes.
         Highlights must state the latest quarterly revenue amount in the sentence, not just reference its fact ID.
         The numberCatalog supplies verified values and server-calculated year-over-year changes / percentage-point
-        differences. Insert its {{...}} tokens inside natural Korean sentences, or copy its display strings exactly.
+        differences. Insert its {{...}} tokens inside natural Korean sentences for EVERY numeric expression.
+        This includes years, quarters, dates, amounts, EPS, service lines, ARPU and calculated changes,
+        in claim text AND titles. Use period tokens for periods. Never type digits outside catalog tokens.
+        The server renders the tokens as readable numbers for users; do not omit any required numeric facts.
         Example pattern: 매출은 {{value:f1}}로 전년 동기 {{value:f2}} 대비 {{yoy:f1:f2}} 증가했습니다.
         This is a syntax example, not evidence; use only tokens actually present in this input's catalog.
         Every claim must reference ALL factIds used by its number expressions. Never invent amounts, percentages,
@@ -160,7 +164,7 @@ public class StructuredInsightService {
         var requirements=input.putArray("requiredFactIds");InsightPublicationChecks.requiredFactIds(body).forEach(requirements::add);
         var allowedEvidence=new HashSet<String>(); evidenceArray.forEach(e->allowedEvidence.add(e.path("id").asText()));
         var runs=new InsightGenerationRuns(jdbc);
-        String inputHash=hash(("structured-v6|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
+        String inputHash=hash(("structured-v7|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
         var lease=runs.start(inputHash,documentId,snapshot.id(),retry);
         if(lease.existingPublication()!=null) return inspect(lease.existingPublication());
         try {
@@ -188,7 +192,10 @@ public class StructuredInsightService {
             runs.finish(lease,body.path("publicationId").asText());
             return inspect(body.path("publicationId").asText());
         });
-        } catch(RuntimeException error){runs.failed(lease);throw error;} finally{runs.release(lease);}
+        } catch(RuntimeException error){
+            log.warn("INSIGHT_GENERATION_FAILURE_V1 documentId={} code={}",documentId,InsightFailureDiagnostics.code(error));
+            runs.failed(lease);throw error;
+        } finally{runs.release(lease);}
     }
 
     /** One format repair only. The rejected answer is never persisted or treated as source evidence. */

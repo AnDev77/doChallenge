@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty(name="app.insight.refresh",havingValue="true")
 public class InsightRefreshRunner implements ApplicationRunner {
+    private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(InsightRefreshRunner.class);
     private final FilingIngestionService ingestion;
     private final IngestionProperties properties;
     private final KeywordReadinessService readiness;
@@ -65,6 +66,7 @@ public class InsightRefreshRunner implements ApplicationRunner {
                     .put("findingCount",draft.path("reviewFindings").size());
             } catch(IOException | RuntimeException error) {
                 failed=true;
+                log.warn("INSIGHT_REFRESH_FAILURE_V1 symbol={} code={}",symbol,InsightFailureDiagnostics.code(error));
                 // Do not print provider bodies, credentials, source prose or rejected model output.
                 result.put("status","FAILED").put("errorType",error.getClass().getSimpleName());
             }
