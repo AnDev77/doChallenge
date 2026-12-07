@@ -466,3 +466,11 @@ Learner's High 대조: p.12의 모의 검사와 실제 서비스 검증을 구�
 Learner's High 대조: p.12 실제 실패의 회귀와 재실행, p.13 근거·내용 충분성과 제한된 재작성, p.6 입력 중복 방지·무결성 보존에 연결했다. 실제 검색 품질 성과는 합성 벡터 시험으로 주장하지 않는다.
 
 2026-12-07 09:54 KST 로컬 최종: Java216/실제 OpenSearch4 모두 실패·오류·생략0, 인프라6개·JAR·Docker·LOCAL_VALIDATION_PASSED. 보존 로그 work/tools/insight-completeness-local-validation-20261207.log. 로컬 manifest list sha256:8bf49f0966483da218102e31db5bb7f8425801e054d9f5266c11c57cb6aeb9f8. 실제 고정 CAMT 색인의 진단용 BM25 질의에서도 위험 본문234/235가1/2위, 제목210은4위였다. 이 단일 질의의 BM25 결과를 전체 하이브리드/Gemini 품질 개선 성과로 표현하지 않는다. 새 실제 생성과 내용·공개·자동화 인수는 별도다.
+
+## 실제 자동 갱신의 목적 판별·벡터 재사용·표현 보완 — 2026-12-07
+
+CAMT finding0 초안 생성과 SPCX 사건성8-K 선택 실패를 실제 실행에서 확인했다. 제한된 사건 목적 판별·발행인/무결성 차단, 검증된 동일 텍스트 벡터의 재사용과 새 원문 출처 보존, 수치/전망 조건 검증 후 제한된 한국어 표현 정리를 추가했다. [파일·근거·설계·오류 정정·시험·남은 인수](docs/reviews/current-report-and-embedding-reuse-review.md). 표현 수정 전 전체234/OpenSearch4·인프라6·JAR·Docker 통과, 최종 결과는 별도 기록한다.
+
+Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실제 실패/변조/재사용 회귀, p.13 수치·전망 조건과 사람 검토 경계를 적용했다. 실제 비용/시간 개선과 콘텐츠 공개는 검증 전 완료로 표현하지 않는다.
+
+2026-12-07 14:10 KST 최종 로컬: Java237/실제 OpenSearch4 모두 실패·오류·생략0, 인프라6개·JAR·Docker·LOCAL_VALIDATION_PASSED. 보존 로그 work/tools/event-selection-vector-cache-final-validation-20261207.log. 로컬 manifest list sha256:5eea22a35e5de4c74bb0c68d9bdde221b5c2dc5162a9b5c428269b20ade39aab. 실제 엔진의 합성 벡터 자료에서 재사용14/신규0→재사용14/신규1, 재사용36/신규0→재사용36/신규1을 확인했다. 새 출처 ID/해시 반환도 확인했으며 실제 Gemini 비용/시간 결과와 구분한다. 원격 CI·새 운영 실행·정확한 콘텐츠 승인/공개·프론트 인수는 후속 기록한다.

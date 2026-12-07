@@ -33,10 +33,14 @@ public final class OpenSearchEvidenceSearch implements EvidenceSearch {
 
     /** A failed build remains unready. Never overwrites or deletes an existing generation. */
     public int build(String symbol, Instant asOf, int days) {
+        return build(symbol,asOf,days,List.of());
+    }
+    public int build(String symbol,Instant asOf,int days,List<FrozenDocumentEmbeddings.Source> previous) {
         asOf = asOf.truncatedTo(ChronoUnit.MICROS);
         var rows = store.load(symbol, asOf, days, null, 20001);
         if (rows.isEmpty() || rows.size() > 20000) throw new IllegalStateException("Snapshot must contain 1..20000 chunks");
         boolean vectors = !mode.equals("bm25");
+        var cached=vectors&&!previous.isEmpty()?new FrozenDocumentEmbeddings(http,embedding,symbol,previous):null;
         var meta = new LinkedHashMap<String, Object>();
         meta.put("schema", 1); meta.put("ready", false); meta.put("symbol", symbol);
         meta.put("as_of", asOf.toString()); meta.put("days", days); meta.put("chunks", rows.size());
@@ -60,7 +64,7 @@ public final class OpenSearchEvidenceSearch implements EvidenceSearch {
             doc.put("chunk_id", e.chunkId()); doc.put("document_id", e.documentId()); doc.put("symbol", e.symbol());
             doc.put("text", e.text()); doc.put("text_hash", e.textSha256()); doc.put("raw_hash", e.rawSha256());
             doc.put("accepted_at", e.acceptedAt().toString()); doc.put("fetched_at", e.fetchedAt().toString());
-            if (vectors) doc.put("vector", embedding.embed(e.text(), true));
+            if (vectors) doc.put("vector",cached==null?embedding.embed(e.text(),true):cached.embed(e.text()));
             http.request("PUT", "/" + index + "/_create/" + e.chunkId(), doc);
         }
         http.request("POST", "/" + index + "/_refresh", Map.of());
@@ -69,6 +73,10 @@ public final class OpenSearchEvidenceSearch implements EvidenceSearch {
         // Catch a revision or raw-text mutation occurring during the embedding/indexing run.
         if (!manifest(rows).equals(manifest(store.load(symbol, asOf, days, null, 20001))))
             throw new IllegalStateException("Source snapshot changed during indexing");
+        if(cached!=null) {
+            cached.verifyFrozen();
+            System.out.println("DOCUMENT_EMBEDDING_CACHE_V1 reused="+cached.reused()+" generated="+cached.generated());
+        }
         meta.put("ready", true);
         http.request("PUT", "/" + index + "/_mapping", Map.of("_meta", meta));
         http.request("PUT", "/" + index + "/_settings", Map.of("index.blocks.write", true));

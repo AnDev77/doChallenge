@@ -93,6 +93,14 @@ final class InsightNumberRenderer {
         expressions.put(key, new Expression(refs, operation, value, display));
     }
 
+    /** Fixed grammatical equivalents only, after value/period/qualifier validation. No numeric rewriting. */
+    static String normalizeKoreanProse(String text) {
+        return text.replace("달러 초과을 초과","달러를 초과").replace("달러 초과를 초과","달러를 초과")
+            .replace("달러/주으로","달러/주로").replace("달러/주을","달러/주를")
+            .replace("달러으로","달러로").replace("달러을","달러를")
+            .replaceAll("연간(?:\\s+연간)+","연간").replaceAll("약(?:\\s+약)+(?=\\s)","약");
+    }
+
     private static boolean comparable(FinancialFact current, FinancialFact previous) {
         return current.kind().equals("ACTUAL") && previous.kind().equals("ACTUAL")
             && current.metric().equals(previous.metric()) && current.unit().equals(previous.unit())

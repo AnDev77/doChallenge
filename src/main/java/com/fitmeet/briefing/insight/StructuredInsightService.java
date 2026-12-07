@@ -160,7 +160,7 @@ public class StructuredInsightService {
         var requirements=input.putArray("requiredFactIds");InsightPublicationChecks.requiredFactIds(body).forEach(requirements::add);
         var allowedEvidence=new HashSet<String>(); evidenceArray.forEach(e->allowedEvidence.add(e.path("id").asText()));
         var runs=new InsightGenerationRuns(jdbc);
-        String inputHash=hash(("structured-v5|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
+        String inputHash=hash(("structured-v6|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
         var lease=runs.start(inputHash,documentId,snapshot.id(),retry);
         if(lease.existingPublication()!=null) return inspect(lease.existingPublication());
         try {
@@ -170,7 +170,7 @@ public class StructuredInsightService {
         var findings=body.putArray("reviewFindings"); InsightPublicationChecks.findings(body).forEach(findings::add);
         body.putObject("provenance").put("documentId", source.id()).put("rawSha256", source.hash())
             .put("acceptedAt", source.accepted().toString()).put("fetchedAt", source.fetched().toString())
-            .put("extractorVersion", "facts-v3").put("numberPolicyVersion", "source-bound-prose-v2")
+            .put("extractorVersion", "facts-v3").put("numberPolicyVersion", "source-bound-prose-v3")
             .put("snapshotId",snapshot.id()).put("searchIndex",snapshot.index()).put("searchManifestSha256",snapshot.manifestSha256())
             .put("modelVersion",modelVersion).put("inputSha256",inputHash);
         ((ObjectNode)body.path("provenance")).put("parserVersion",source.parser()).put("chunkVersion",source.chunkVersion())
@@ -266,16 +266,16 @@ public class StructuredInsightService {
                         &&(!rendered.contains(InsightNumberRenderer.display(fact))||!rendered.contains(InsightNumberRenderer.period(fact))))
                         throw new IllegalStateException("Guidance amount, qualifier or period omitted");
                     if (rendered.length() > 1500) throw new IllegalStateException("Rendered claim too long");
-                    ((ObjectNode) claim).put("text", rendered);
+                    ((ObjectNode) claim).put("text", InsightNumberRenderer.normalizeKoreanProse(rendered));
                     if (text.contains("판매망")) throw new IllegalStateException("Sales pipeline translation rejected");
                 }
                 String renderedTitle = numbers.render(section.path("title").asText(), allowed);
                 if (renderedTitle.length() > 200) throw new IllegalStateException("Rendered section title too long");
-                ((ObjectNode) section).put("title", renderedTitle);
+                ((ObjectNode) section).put("title", InsightNumberRenderer.normalizeKoreanProse(renderedTitle));
             }
             String renderedTitle = numbers.render(value.path("title").asText(), allowed);
             if (renderedTitle.length() > 300) throw new IllegalStateException("Rendered title too long");
-            ((ObjectNode) value).put("title", renderedTitle);
+            ((ObjectNode) value).put("title", InsightNumberRenderer.normalizeKoreanProse(renderedTitle));
             var revenue = facts.stream().filter(f -> f.metric().equals("revenue") && f.kind().equals("ACTUAL") && f.segment().equals("CONSOLIDATED") && f.start() != null
                 && ChronoUnit.DAYS.between(f.start(), f.end()) <= 100).max(Comparator.comparing(FinancialFact::end)).orElseThrow();
             boolean statesRevenue = false;
@@ -398,6 +398,11 @@ public class StructuredInsightService {
                     && f.start()!=null&&ChronoUnit.DAYS.between(f.start(),f.end())<=100);
         } catch(FinancialFactExtractor.NoFinancialDataException absent) {
             return false;
+        } catch(IllegalStateException unsupported) {
+            if(unsupported.getClass()==IllegalStateException.class
+                    &&"No supported, unambiguous financial facts".equals(unsupported.getMessage())
+                    &&source.form().equals("8-K")&&NonResultsCurrentReport.recognized(raw,source.cik())) return false;
+            throw unsupported;
         }
     }
 

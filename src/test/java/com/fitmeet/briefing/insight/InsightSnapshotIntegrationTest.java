@@ -27,7 +27,8 @@ class InsightSnapshotIntegrationTest {
         var ds=new DriverManagerDataSource("jdbc:h2:mem:snapshots-"+UUID.randomUUID()+";MODE=MySQL;DB_CLOSE_DELAY=-1","sa","");
         new ResourceDatabasePopulator(new ClassPathResource("db/migration/V3__rag_source_documents.sql"),new ClassPathResource("db/migration/V5__structured_insights.sql"),new ClassPathResource("db/migration/V6__insight_generation_snapshots.sql")).execute(ds);
         var jdbc=new JdbcTemplate(ds);var env=new MockEnvironment();
-        QueryEmbedding embedding=new QueryEmbedding(){public String model(){return "synthetic-snapshot-test";}public int dimensions(){return 3;}public float[] embed(String t,boolean document){return t.toLowerCase().contains("risk")?new float[]{0,1,0}:new float[]{1,0,0};}};
+        var embeddedDocuments=new java.util.concurrent.atomic.AtomicInteger();
+        QueryEmbedding embedding=new QueryEmbedding(){public String model(){return "synthetic-snapshot-test";}public int dimensions(){return 3;}public float[] embed(String t,boolean document){if(document)embeddedDocuments.incrementAndGet();return t.toLowerCase().contains("risk")?new float[]{0,1,0}:new float[]{1,0,0};}};
         var snapshots=new InsightSearchSnapshots(jdbc,env,mapper){
             @Override OpenSearchEvidenceSearch search(String index,String mode){return new OpenSearchEvidenceSearch(http,new EligibleEvidenceStore(jdbc),embedding,index,mode,50);}
             @Override com.fasterxml.jackson.databind.JsonNode metadata(String index){return http.request("GET","/"+index+"/_mapping",null).path(index).path("mappings").path("_meta");}
@@ -54,6 +55,20 @@ class InsightSnapshotIntegrationTest {
                 assertThat(metrics.path("scores").findValuesAsText("mode")).containsExactly("bm25","vector","hybrid");
                 long foreign=document==1?2:1;
                 assertThatThrownBy(()->snapshots.select(foreign)).hasMessageContaining("No registered snapshot");
+                int before=embeddedDocuments.get();
+                for(int revision=1;revision<=2;revision++) {
+                    byte[] updated=(new String(raw,StandardCharsets.UTF_8)+"\n"
+                        +(revision==2?"<p>Additional new risk: a newly disclosed supplier interruption affects future deliveries.</p>":"")).getBytes(StandardCharsets.UTF_8);
+                    var stored=new RawFilingStore().save(directory,updated);
+                    new FilingDocumentRepository(jdbc).save(new SecFiling(issuer,"0001181412-26-000001","10-Q",Instant.parse("2026-11-04T12:00:00Z"),"report.htm"),Instant.parse("2026-12-03T00:0"+revision+":00Z"),stored,FilingChunker.chunks(updated));
+                    new KeywordReadinessService(jdbc).markPendingReady(100);
+                    long changed=jdbc.queryForObject("SELECT MAX(id) FROM rag_document",Long.class);
+                    String next=snapshots.build(changed,Instant.parse("2026-12-04T00:00:00Z"),365);
+                    indexes.add(jdbc.queryForObject("SELECT index_name FROM insight_search_snapshot WHERE id=?",String.class,next));
+                    assertThat(embeddedDocuments).hasValue(before+(revision==2?1:0));
+                    assertThat(snapshots.select(changed,next).evidence()).isNotEmpty()
+                        .allMatch(e->e.documentId()==changed&&e.rawSha256().equals(stored.sha256()));
+                }
             }
             assertThat(indexes).doesNotHaveDuplicates();
         } finally {for(String index:indexes) http.request("DELETE","/"+index,null);}

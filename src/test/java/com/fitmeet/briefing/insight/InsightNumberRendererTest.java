@@ -48,6 +48,22 @@ class InsightNumberRendererTest {
             .isEqualTo("매출총이익률 51.1%, 전년 동기 대비 -0.4%p.");
         assertThatThrownBy(() -> numbers.render("{{yoy:a:b}}",Set.of("a","b"))).hasMessageContaining("referenced source");
     }
+    @Test void verifiedGreaterThanGuidanceGetsNaturalParticlesWithoutChangingTheThreshold() {
+        var guidance=new FinancialFact("g","revenue",new BigDecimal("800000000"),"USD",LocalDate.of(2027,1,1),LocalDate.of(2027,12,31),
+            "GAAP","CONSOLIDATED","800","source","GUIDANCE","GREATER_THAN","source excerpt");
+        var numbers=new InsightNumberRenderer(List.of(guidance));
+        String verified=numbers.render("{{period:g}} 연간 매출이 {{value:g}}을 초과할 전망입니다.",Set.of("g"));
+        assertThat(verified).contains(InsightNumberRenderer.display(guidance),InsightNumberRenderer.period(guidance));
+        assertThat(InsightNumberRenderer.normalizeKoreanProse(verified)).isEqualTo("2027년 연간 매출이 8억 달러를 초과할 전망입니다.");
+        assertThat(guidance.value()).isEqualByComparingTo("800000000");assertThat(guidance.qualifier()).isEqualTo("GREATER_THAN");
+    }
+    @Test void grammaticalCleanupPreservesAllDigitsUnitsSignsAndApproximation() {
+        var text="약 약 1억 달러을 기록했고 EPS는 -0.84 달러/주으로, 마진은 -0.4%p 변했습니다.";
+        assertThat(InsightNumberRenderer.normalizeKoreanProse(text))
+            .isEqualTo("약 1억 달러를 기록했고 EPS는 -0.84 달러/주로, 마진은 -0.4%p 변했습니다.");
+        assertThat(InsightNumberRenderer.normalizeKoreanProse("매출은 8억 달러 미만으로 확인되지 않았습니다."))
+            .isEqualTo("매출은 8억 달러 미만으로 확인되지 않았습니다.");
+    }
     @Test void invalidDenominatorsDoNotProduceMisleadingGrowth() {
         for (String prior : List.of("0","-100")) {
             var numbers = new InsightNumberRenderer(List.of(revenue("a","200",2026),revenue("b",prior,2025)));

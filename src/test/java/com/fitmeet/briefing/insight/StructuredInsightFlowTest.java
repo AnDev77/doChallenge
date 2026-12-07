@@ -148,6 +148,23 @@ class StructuredInsightFlowTest {
         assertThatThrownBy(() -> service.approve(draft.path("publicationId").asText(),draft.path("contentSha256").asText(),"test-reviewer")).hasMessageContaining("hash mismatch");
         assertThatThrownBy(() -> service.generate(document)).hasMessageContaining("hash mismatch");
     }
+    @Test void normalizedGuidanceRetainsItsSourceQualifierThroughApproval() throws Exception {
+        var jdbc=database();long document=seed(jdbc,"CAMT");var mapper=new ObjectMapper();
+        var service=new StructuredInsightService(jdbc,(instruction,input)->{
+            try {
+                var data=mapper.readTree(input);var answer=mapper.readTree(completeOutput(input));
+                String id=java.util.stream.StreamSupport.stream(data.path("facts").spliterator(),false)
+                    .filter(f->f.path("qualifier").asText().equals("GREATER_THAN")).findFirst().orElseThrow().path("id").asText();
+                var claim=(com.fasterxml.jackson.databind.node.ObjectNode)answer.path("sections").get(1).path("claims").get(0);
+                claim.put("text",claim.path("text").asText()+" {{period:"+id+"}} 연간 매출이 {{value:"+id+"}}을 초과할 전망입니다.");
+                return answer.toString();
+            } catch(Exception error){throw new IllegalStateException(error);}
+        },mapper,directory.toString(),evidence(jdbc));
+        var draft=service.generate(document);
+        assertThat(draft.path("sections").toString()).contains("8억 달러를 초과").doesNotContain("연간 연간","초과을 초과");
+        assertThat(draft.path("facts").toString()).contains("GREATER_THAN","800000000");
+        assertThat(service.approve(draft.path("publicationId").asText(),draft.path("contentSha256").asText(),"reviewer").path("status").asText()).isEqualTo("PUBLISHED");
+    }
     @Test void completeJsonWithMissingCoverageGetsOneTargetedRepair() throws Exception {
         var jdbc=database();long document=seed(jdbc,"CAMT");var calls=new AtomicInteger();
         var service=new StructuredInsightService(jdbc,(instruction,input)->{

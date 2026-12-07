@@ -32,3 +32,11 @@ Java 순서:
 신규 Java 선택/실패 격리/승인 미실행 5개와 기존 구조화 흐름 집중 시험·JAR 성공. 실제 OpenSearch 재사용 시험, 전체 로컬, 고정 SSM/로그 제한 Python 시험·CI와 신규 자동화의 AWS 설치/실행은 각각 후속 결과를 기록한다. 이전 PR53의 전체 로컬188/OpenSearch4 결과를 이 변경의 검증으로 바꿔 쓰지 않는다.
 
 2026-12-04 17:12 KST 로컬 최종: Java193/OpenSearch4 모두 실패·오류·생략0, 자동화 인프라5개, JAR·Docker 및 LOCAL_VALIDATION_PASSED 확인. 로컬 manifest list sha256:21db741ae533ca90fc1b5a482d4e05c80d34e7c668260b94defff49d944ea52d. 원격 CI·새 자동화 SSM/OIDC 설치/예약 실행은 아직 미검증이다.
+
+## 2026-12-07 선택·색인·표현 보충
+
+위 과거 설명 중 비실적 판별은 현재 `NonResultsCurrentReport`를 함께 따른다. 확인된 사건성 8-K(금융리스/인사 등 제한된 Item 및 문맥)는 수집·보존하고 분기 실적 선택에서 건너뛴다. Item2.02 실적·미확인 재무 목적·지표/실적 기간 문맥·발행인/원문/파싱 오류는 계속 실패한다. 직접 생성의 필수 재무 facts는 유지한다.
+
+새 원문 버전은 새 문서/manifest로 색인한다. 동일 모델·차원·정확한 텍스트의 기존 벡터만 등록된 동결 세대에서 재사용하며 새 텍스트는 생성한다. 질의 임베딩·Gemini 초안·공개 승인과 구분한다. 수치 검증 후 확인된 조사/반복 표현을 정리하는 정책은 structured-v6/source-bound-prose-v3다. [실제 실패와 검증](../reviews/current-report-and-embedding-reuse-review.md)을 따른다.
+
+2026-12-07 14:10 KST 최종 로컬: Java237/실제 OpenSearch4 모두 실패·오류·생략0, 인프라6개·JAR·Docker·LOCAL_VALIDATION_PASSED. 보존 로그 work/tools/event-selection-vector-cache-final-validation-20261207.log. 로컬 manifest list sha256:5eea22a35e5de4c74bb0c68d9bdde221b5c2dc5162a9b5c428269b20ade39aab. 실제 엔진의 합성 벡터 자료에서 재사용14/신규0→재사용14/신규1, 재사용36/신규0→재사용36/신규1을 확인했다. 새 출처 ID/해시 반환도 확인했으며 실제 Gemini 비용/시간 결과와 구분한다. 원격 CI·새 운영 실행·정확한 콘텐츠 승인/공개·프론트 인수는 후속 기록한다.
