@@ -150,3 +150,5 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 2026-12-07: 실제 자동 실행에서 SPCX 수치 검증 실패와 상세 진단 공백을 관찰했다. 고정 오류 코드만 비공개로 기록하고, 숫자·기간을 서버 토큰으로 작성하게 지시하는 변경은 [리뷰](../reviews/insight-numeric-generation-diagnostics-review.md)에 기록한다. p.9~10/12/13 연결이며 실제 모델 재생성 성공은 후속 확인한다.
 
 2026-12-07 후속: 지시 변경 후에도 SPCX NUMBER_GROUNDING이 재현됐다. 공시 유형도 숫자로 거부하는 단위 재현과 제한된 숫자/필드 진단을 추가한다. [리뷰](../reviews/source-form-number-context-review.md), p.9~10/12/13. 실제 원인 문자열·모델 성공은 후속 확인이다.
+
+2026-12-07: 자동 작업 success에도 SPCX 누적 지표7개 누락이 있어 미공개로 유지했다. [분기·누적 커버리지 리뷰](../reviews/quarter-ytd-insight-coverage-review.md), p.12/13/9~10. 필수 기간·값 체크리스트와8개 하이라이트, 투자/현금 구분 및 검색 문맥을 보완한다. 실제 재생성 인수는 후속 확인한다.

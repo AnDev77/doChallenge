@@ -80,6 +80,8 @@ class InsightNumberRendererTest {
             .isEqualTo("약 1억 달러를 기록했고 EPS는 -0.84 달러/주로, 마진은 -0.4%p 변했습니다.");
         assertThat(InsightNumberRenderer.normalizeKoreanProse("매출은 8억 달러 미만으로 확인되지 않았습니다."))
             .isEqualTo("매출은 8억 달러 미만으로 확인되지 않았습니다.");
+        assertThat(InsightNumberRenderer.normalizeKoreanProse("2026년 1~9월 누적 누적 매출과 2026-09-30 기준 기준 회선"))
+            .isEqualTo("2026년 1~9월 누적 매출과 2026-09-30 기준 회선");
     }
     @Test void invalidDenominatorsDoNotProduceMisleadingGrowth() {
         for (String prior : List.of("0","-100")) {

@@ -83,3 +83,5 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 2026-12-07 p.9~10/12/13 보충: [숫자 생성·진단 리뷰](../reviews/insight-numeric-generation-diagnostics-review.md). 비공개 고정 오류 코드/임의 메시지 차단과 숫자 표시 유지. 단위·전체 검증 및 실제 생성 결과를 구분한다.
 
 2026-12-07 p.9~10/12/13 후속: [공시 유형 숫자 경계](../reviews/source-form-number-context-review.md). 현재 검증된 SEC 유형만 메타데이터로 허용하고 임의 재무 수치는 차단한다. 거부 문장 전체가 아닌 제한 숫자 조각/필드만 비공개 진단한다. 실제 모델 결과는 별도다.
+
+2026-12-07 p.12/13/9~10 후속: [분기·누적 실적 커버리지](../reviews/quarter-ytd-insight-coverage-review.md). 실제 누적 핵심지표 누락·CapEx/현금 혼동 가능성을 보완하고 작업 성공과 공개 품질을 구분한다. 전체 및 실제 모델 결과를 별도로 확인한다.
