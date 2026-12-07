@@ -30,6 +30,16 @@ class InsightNumberRendererTest {
         for (String text : List.of("매출 9억 달러", "30.0% 증가", "2027년 실적", "28.0%%", "-1억 6,130만 달러", "128.0%", "28.0%p"))
             assertThatThrownBy(() -> numbers.render(text,Set.of("f1","f2"))).hasMessageContaining("not grounded");
     }
+    @Test void tokenReferencesAreExactAndCannotCreateUnknownFactsOrCalculations() {
+        var numbers=new InsightNumberRenderer(List.of(revenue("f1","161300000",2026),revenue("f2","126000000",2025)));
+        assertThat(numbers.referencedFacts("{{period:f1}} {{value:f1}} 전년 대비 {{yoy:f1:f2}}"))
+            .containsExactlyInAnyOrder("f1","f2");
+        assertThat(numbers.referencedFacts("매출 9억 달러")).isEmpty();
+        assertThatThrownBy(()->numbers.referencedFacts("{{value:f999}}"))
+            .hasMessageContaining("referenced source facts");
+        assertThatThrownBy(()->numbers.referencedFacts("{{yoy:f2:f1}}"))
+            .hasMessageContaining("referenced source facts");
+    }
     @Test void marginDifferenceUsesPercentagePointsAndPreservesSign() {
         var numbers = new InsightNumberRenderer(List.of(
             fact("a","gross_margin","51.1","percent",2026,"NON_GAAP","CONSOLIDATED"),

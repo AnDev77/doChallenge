@@ -78,6 +78,17 @@ final class InsightNumberRenderer {
         return result;
     }
 
+    /** Canonical tokens already identify exact verified source facts; link them without guessing prose. */
+    Set<String> referencedFacts(String text) {
+        var refs=new LinkedHashSet<String>(); var matcher=TOKEN.matcher(text);
+        while(matcher.find()) {
+            var expression=expressions.get(matcher.group(1));
+            if(expression==null) throw new IllegalStateException("Number expression lacks referenced source facts");
+            refs.addAll(expression.factIds());
+        }
+        return Set.copyOf(refs);
+    }
+
     private void add(String key, List<String> refs, String operation, String value, String display) {
         expressions.put(key, new Expression(refs, operation, value, display));
     }

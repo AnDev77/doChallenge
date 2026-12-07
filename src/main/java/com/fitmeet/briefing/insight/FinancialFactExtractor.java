@@ -14,13 +14,18 @@ import org.jsoup.nodes.Element;
 
 /** Conservative source adapters. Unsupported/ambiguous facts are never guessed. */
 public final class FinancialFactExtractor {
+    // Absence is skippable only when the source has no recognizable financial content.
+    // Unsupported financial presentations remain errors rather than selecting an older report.
+    private static final Pattern FINANCIAL_CONTENT = Pattern.compile(
+        "(?i)\\b(revenues?|sales|earnings|financial (?:results|statements)|profits?|losses?|margins?"
+        + "|(?:operating|net) income|cash flows?|capital expenditures?|EPS|EBITDA|ARPU)\\b|\\p{Sc}\\s*[0-9]");
     private static final Map<String, String> METRICS = Map.ofEntries(
         Map.entry("revenuefromcontractwithcustomerexcludingassessedtax", "revenue"),
         Map.entry("revenues", "revenue"), Map.entry("salesrevenuenet", "revenue"),
         Map.entry("grossprofit", "gross_profit"), Map.entry("operatingincomeloss", "operating_income"),
         Map.entry("netincomeloss", "net_income"), Map.entry("earningspersharediluted", "eps_diluted"),
         Map.entry("netcashprovidedbyusedinoperatingactivities", "operating_cash_flow"),
-        Map.entry("paymentstoacquirepropertyplantandequipment", "capital_expenditure"));
+        Map.entry("paymentstoacquirepropertyplantandequipment", "ppe_cash_outflow"));
 
     public List<FinancialFact> extract(byte[] raw, String symbol, String cik) {
         var doc = Jsoup.parse(new String(raw, StandardCharsets.UTF_8));
@@ -64,6 +69,7 @@ public final class FinancialFactExtractor {
             if (Math.abs(scale) > 12) throw new IllegalArgumentException("Unsupported iXBRL scale");
             BigDecimal value = new BigDecimal(literal.replace(",", "")).scaleByPowerOfTen(scale);
             if (el.attr("sign").equals("-")) value = value.negate();
+            if(metric.equals("ppe_cash_outflow")) value=value.abs().negate(); // Payment magnitude -> cash-flow outflow.
             var start = startText.isBlank() ? null : LocalDate.parse(startText);
             var end = LocalDate.parse(endText);
             String key = metric + ":" + start + ":" + end;
@@ -82,12 +88,22 @@ public final class FinancialFactExtractor {
                     && java.util.Objects.equals(f.start(),item.start()) && f.end().equals(item.end())
                     && f.basis().equals(item.basis()) && f.segment().equals(item.segment())).findFirst();
                 if (same.isPresent()) {
-                    if (same.get().value().compareTo(item.value())!=0) throw new IllegalArgumentException("Conflicting source facts");
+                    if (same.get().value().compareTo(item.value())!=0) throw new IllegalArgumentException("Conflicting source facts: "+item.metric()+" / "+item.segment()+" / "+item.start()+".."+item.end()+" / "+same.get().value()+" != "+item.value()+" / "+item.location());
                 } else facts.add(new FinancialFact("f"+(facts.size()+1),item.metric(),item.value(),item.unit(),item.start(),item.end(),item.basis(),item.segment(),item.rawValue(),item.location(),item.kind(),item.qualifier(),item.excerpt()));
             }
         }
-        if (facts.isEmpty()) throw new IllegalStateException("No supported, unambiguous financial facts");
+        if (facts.isEmpty()) {
+            boolean tagged = doc.getAllElements().stream().anyMatch(e -> e.normalName().equals("ix:nonfraction"));
+            if (tagged || FINANCIAL_CONTENT.matcher(doc.text()).find())
+                throw new IllegalStateException("No supported, unambiguous financial facts");
+            throw new NoFinancialDataException();
+        }
         return List.copyOf(facts);
+    }
+
+    /** A verified non-financial source, distinct from unsupported or corrupt financial content. */
+    static final class NoFinancialDataException extends IllegalStateException {
+        NoFinancialDataException() { super("No supported, unambiguous financial facts: non-financial source"); }
     }
 
     private static String text(Element root, String local) {

@@ -24,7 +24,17 @@ final class SpcxTableFacts {
 
     static List<FinancialFact> extract(org.jsoup.nodes.Document document) {
         var result=new ArrayList<FinancialFact>();
+        var noteScales=noteTableScales(document);
         for(var table:FilingTable.read(document)) {
+            // A hypothetical combined company is not reported consolidated GAAP performance.
+            if(table.context().toLowerCase(Locale.ROOT).matches("(?s).*\\bpro[ -]forma\\b.*")) continue;
+            String tableSegment="CONSOLIDATED";
+            var contextParts=table.context().split(" / ");
+            for(int p=contextParts.length-1;p>=0;p--) {
+                if(contextParts[p].isBlank()) continue;
+                if(Set.of("Space","Connectivity","SI").contains(contextParts[p].trim())) tableSegment=contextParts[p].trim().toUpperCase(Locale.ROOT);
+                break; // A passing mention in an older paragraph cannot assign the table's scope.
+            }
             String all=table.context()+" "+table.rows().stream().map(r->String.join(" ",r)).collect(java.util.stream.Collectors.joining(" "));
             boolean segments=all.contains("Connectivity")&&all.contains("Space")&&all.matches("(?s).*\\bSI\\b.*");
             var headers=new ArrayList<List<String>>();
@@ -32,7 +42,7 @@ final class SpcxTableFacts {
             for(int r=0;r<table.rows().size();r++) {
                 var row=table.rows().get(r);
                 String label=row.stream().filter(s->!s.isBlank()).findFirst().orElse("").replaceAll("\\(\\d+\\)","").trim();
-                String metric=METRICS.get(label.toLowerCase(Locale.ROOT)); String rowSegment="CONSOLIDATED";
+                String metric=METRICS.get(label.toLowerCase(Locale.ROOT)); String rowSegment=tableSegment;
                 if(label.toLowerCase(Locale.ROOT).contains("weighted average shares")||label.toLowerCase(Locale.ROOT).contains("weighted-average common")) sharesBlock=true;
                 if(label.equalsIgnoreCase("diluted")&&(sharesBlock||!all.toLowerCase(Locale.ROOT).contains("per share"))) metric=null;
                 if(label.toLowerCase(Locale.ROOT).startsWith("purchases of property, plant, and equipment (related party of ")) metric="ppe_cash_outflow";
@@ -63,7 +73,7 @@ final class SpcxTableFacts {
                     boolean operational=metric.equals("consumer_service_lines")||metric.equals("monthly_consumer_arpu");
                     String unit=metric.equals("consumer_service_lines")?"service_lines":metric.equals("monthly_consumer_arpu")?"USD_PER_MONTH":metric.equals("eps_diluted")?"USD_PER_SHARE":"USD";
                     String units=(table.context()+" "+headerText).toLowerCase(Locale.ROOT);
-                    int scale=metric.equals("eps_diluted")||metric.equals("monthly_consumer_arpu")?0:units.contains("in millions")?6:units.contains("in thousands")?3:0;
+                    int scale=metric.equals("eps_diluted")||metric.equals("monthly_consumer_arpu")?0:units.contains("in millions")?6:units.contains("in thousands")?3:noteScales.getOrDefault(table.ordinal(),0);
                     if(scale==0&&!metric.equals("eps_diluted")&&!metric.equals("monthly_consumer_arpu")) continue; // Never infer missing scale.
                     var value=new BigDecimal(literal.replace("(","-").replace(")","")).scaleByPowerOfTen(scale);
                     LocalDate start=metric.equals("consumer_service_lines")?null:date.start();
@@ -71,13 +81,25 @@ final class SpcxTableFacts {
                     if(metric.equals("monthly_consumer_arpu")) segment="CONNECTIVITY";
                     String rowText=String.join(" | ",row);
                     String excerpt=table.context().substring(0,Math.min(350,table.context().length()))+" | column headers: "+col.substring(0,Math.min(600,col.length()))
-                        +" | row: "+rowText.substring(0,Math.min(800,rowText.length()))+" | selected cell: "+row.get(c);
+                        +" | row: "+rowText.substring(0,Math.min(800,rowText.length()))+" | selected cell: "+row.get(c)
+                        +(noteScales.containsKey(table.ordinal())?" | financial-notes declaration: tables in "+(noteScales.get(table.ordinal())==6?"millions":"thousands"):"");
                     result.add(new FinancialFact("t"+result.size(),metric,value,unit,start,date.end(),operational?"OPERATIONAL":"GAAP",segment,row.get(c),
                         "table "+table.ordinal()+" / row "+(r+1)+" / column "+(c+1)+" / "+label,"ACTUAL","EXACT",excerpt.substring(0,Math.min(2000,excerpt.length()))));
                 }
             }
         }
         return result;
+    }
+    /** The issuer explicitly declares a scale for all financial-note tables, not every later table. */
+    private static Map<Integer,Integer> noteTableScales(org.jsoup.nodes.Document document) {
+        var scales=new HashMap<Integer,Integer>();int scale=0,ordinal=0;
+        for(var element:document.getAllElements()) {
+            String own=element.ownText().replace('\u00a0',' ').replaceAll("\\s+"," ").trim().toLowerCase(Locale.ROOT);
+            if(own.matches("\\(?tables in (millions|thousands), except per share data\\)?")) scale=own.contains("millions")?6:3;
+            if(own.matches("item\\s*2\\..*")) scale=0; // End of financial statements/notes: MD&A declares its own units.
+            if(element.normalName().equals("table")){ordinal++;if(scale!=0)scales.put(ordinal,scale);}
+        }
+        return scales;
     }
     private static Period period(String col,String header,String context) {
         var years=Pattern.compile("\\b20\\d{2}\\b").matcher(col); String year=null;
