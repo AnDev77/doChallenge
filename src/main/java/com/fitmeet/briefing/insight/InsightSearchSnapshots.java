@@ -52,13 +52,18 @@ public class InsightSearchSnapshots implements InsightEvidenceSource {
         var found=new LinkedHashMap<Long,Evidence>(); var search=search(row.index(),"hybrid");
         for(String topic:List.of("사업 변화 매출 수익성 business operating results demand segment performance",
             "경영진 전망 가이던스 management outlook guidance expectations backlog sales pipeline",
-            "위험 불확실성 합병 연결 범위 risks uncertainty merger consolidation comparability")) {
-            var results=search.searchDocument(source.symbol(),topic,row.asOf(),row.days(),6,documentId);
+            "위험 불확실성 risks uncertainty forward-looking statements actual results differ materially supply chain export restrictions merger consolidation comparability")) {
+            var results=search.searchDocument(source.symbol(),topic,row.asOf(),row.days(),8,documentId).stream()
+                .filter(e->!bareHeading(e.text())).limit(6).toList();
             if(results.stream().noneMatch(e->e.documentId()==documentId)) throw new IllegalStateException("Topic search returned no evidence from requested filing");
             for(var e:results) if(e.documentId()==documentId) found.putIfAbsent(e.chunkId(),e);
         }
         if(found.isEmpty()) throw new IllegalStateException("No topic evidence from requested filing");
         return new Snapshot(id,row.index(),row.manifest(),row.asOf(),List.copyOf(found.values()));
+    }
+    static boolean bareHeading(String text) {
+        return text.trim().toLowerCase(Locale.ROOT).replaceAll("[-–—:.;]"," ").replaceAll("\\s+"," ").trim()
+            .matches("forward looking (?:statements|expectations)|risk factors|risks and uncertainties");
     }
     public com.fasterxml.jackson.databind.JsonNode evaluate(long documentId,com.fasterxml.jackson.databind.JsonNode cases) {
         String id=env.getRequiredProperty("app.insight.operator.snapshot-id");

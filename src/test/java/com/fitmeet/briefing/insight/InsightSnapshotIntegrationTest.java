@@ -36,7 +36,8 @@ class InsightSnapshotIntegrationTest {
         try {
             for(String symbol:List.of("CAMT","SPCX")) {
                 var issuer=new SecIssuer(symbol,symbol.equals("CAMT")?"0001109138":"0001181412",Set.of("10-Q"));
-                byte[] raw=(symbol.equals("CAMT")?InsightTestFilings.camt():InsightTestFilings.spcx()).getBytes(StandardCharsets.UTF_8);
+                byte[] raw=((symbol.equals("CAMT")?InsightTestFilings.camt():InsightTestFilings.spcx())
+                    +"<h2>Forward-Looking Expectations</h2><p>Known and unknown risks and uncertainties may cause actual results to differ materially. Middle East hostilities and disruption around the Strait of Hormuz affect shipment and supply chain. Export restrictions and foreign exchange fluctuations remain risks.</p>").getBytes(StandardCharsets.UTF_8);
                 new FilingDocumentRepository(jdbc).save(new SecFiling(issuer,"0001181412-26-000001","10-Q",Instant.parse("2026-11-04T12:00:00Z"),"report.htm"),Instant.parse("2026-12-03T00:00:00Z"),new RawFilingStore().save(directory,raw),FilingChunker.chunks(raw));
                 new KeywordReadinessService(jdbc).markPendingReady(100);
                 long document=jdbc.queryForObject("SELECT MAX(id) FROM rag_document",Long.class);
@@ -44,6 +45,8 @@ class InsightSnapshotIntegrationTest {
                 assertThat(snapshots.reuseOrBuild(document,Instant.parse("2026-12-04T01:00:00Z"),365)).isEqualTo(id);
                 String index=jdbc.queryForObject("SELECT index_name FROM insight_search_snapshot WHERE id=?",String.class,id);indexes.add(index);
                 var selected=snapshots.select(document);assertThat(selected.evidence()).isNotEmpty().allMatch(e->e.symbol().equals(symbol)&&e.documentId()==document);
+                assertThat(selected.evidence()).anyMatch(e->e.text().contains("Strait of Hormuz"))
+                    .noneMatch(e->e.text().equals("Forward-Looking Expectations"));
                 assertThat(snapshots.select(document,id).id()).isEqualTo(id);
                 long relevant=selected.evidence().getFirst().chunkId();
                 var cases=mapper.createArrayNode();var q=cases.addObject().put("id","synthetic-risk").put("query","risk business").put("split","wiring-only").put("k",6);q.putObject("relevance").put(Long.toString(relevant),1);

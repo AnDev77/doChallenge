@@ -148,6 +148,34 @@ class StructuredInsightFlowTest {
         assertThatThrownBy(() -> service.approve(draft.path("publicationId").asText(),draft.path("contentSha256").asText(),"test-reviewer")).hasMessageContaining("hash mismatch");
         assertThatThrownBy(() -> service.generate(document)).hasMessageContaining("hash mismatch");
     }
+    @Test void completeJsonWithMissingCoverageGetsOneTargetedRepair() throws Exception {
+        var jdbc=database();long document=seed(jdbc,"CAMT");var calls=new AtomicInteger();
+        var service=new StructuredInsightService(jdbc,(instruction,input)->{
+            if(calls.incrementAndGet()==1) return output("f1");
+            assertThat(instruction).contains("Publication coverage incomplete","UNDISCUSSED_CORE_FACT","SOURCE_SPECIFIC_RISK_MISSING");
+            assertThat(read(input).path("requiredFactIds")).isNotEmpty();
+            return completeOutput(input);
+        },new ObjectMapper(),directory.toString(),evidence(jdbc));
+        var draft=service.generate(document);
+        assertThat(calls).hasValue(2);assertThat(draft.path("reviewFindings")).isEmpty();
+        assertThat(service.approve(draft.path("publicationId").asText(),draft.path("contentSha256").asText(),"test-reviewer").path("status").asText()).isEqualTo("PUBLISHED");
+    }
+    @Test void evidenceReferenceRepairReportsTheReasonWithoutEchoingRejectedContent() throws Exception {
+        var jdbc=database();long document=seed(jdbc,"SPCX");var calls=new AtomicInteger();
+        var service=new StructuredInsightService(jdbc,(instruction,input)->{
+            if(calls.incrementAndGet()==1) return completeOutput(input).replace("\"e1\"","\"untrusted-evidence-id\"");
+            assertThat(instruction).contains("evidence IDs must come from supplied evidence catalog").doesNotContain("untrusted-evidence-id");
+            return completeOutput(input);
+        },new ObjectMapper(),directory.toString(),evidence(jdbc));
+        assertThat(service.generate(document).path("reviewFindings")).isEmpty();assertThat(calls).hasValue(2);
+    }
+    @Test void incompleteCoverageNeverCreatesAThirdModelCallOrBecomesPublic() throws Exception {
+        var jdbc=database();long document=seed(jdbc,"CAMT");var calls=new AtomicInteger();
+        var service=new StructuredInsightService(jdbc,(instruction,input)->{calls.incrementAndGet();return output("f1");},new ObjectMapper(),directory.toString(),evidence(jdbc));
+        var draft=service.generate(document);assertThat(calls).hasValue(2);assertThat(draft.path("reviewFindings")).isNotEmpty();
+        assertThatThrownBy(()->service.approve(draft.path("publicationId").asText(),draft.path("contentSha256").asText(),"reviewer")).hasMessageContaining("coverage incomplete");
+        assertThat(service.generate(document).path("publicationId")).isEqualTo(draft.path("publicationId"));assertThat(calls).hasValue(2);
+    }
     @Test void oneInvalidAnswerMayBeRepairedButOnlyValidatedContentIsStored() throws Exception {
         var jdbc = database(); long document = seed(jdbc,"CAMT");
         var calls = new AtomicInteger();
