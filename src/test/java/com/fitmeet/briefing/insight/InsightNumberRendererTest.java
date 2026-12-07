@@ -30,6 +30,23 @@ class InsightNumberRendererTest {
         for (String text : List.of("매출 9억 달러", "30.0% 증가", "2027년 실적", "28.0%%", "-1억 6,130만 달러", "128.0%", "28.0%p"))
             assertThatThrownBy(() -> numbers.render(text,Set.of("f1","f2"))).hasMessageContaining("not grounded");
     }
+    @Test void trustedSourceFormIsMetadataAndCannotAuthorizeUnrelatedDigitsOrForms() {
+        var facts=List.of(revenue("f1","161300000",2026));
+        assertThatThrownBy(()->new InsightNumberRenderer(facts).render("10-Q 공시",Set.of())).hasMessageContaining("not grounded");
+        var numbers=new InsightNumberRenderer(facts,"10-Q");
+        assertThat(numbers.render("{{source-form}} 공시",Set.of())).isEqualTo("10-Q 공시");
+        assertThat(numbers.render("10-Q 공시",Set.of())).isEqualTo("10-Q 공시");
+        assertThat(numbers.referencedFacts("{{source-form}}")).isEmpty();
+        for(String text:List.of("10 달러","6-K 공시","10-Q 99%","10-Q2027"))
+            assertThatThrownBy(()->numbers.render(text,Set.of())).hasMessageContaining("not grounded");
+    }
+    @Test void numericDiagnosticRetainsOnlyBoundedNumbersAndFixedField() {
+        var error=new UnverifiedInsightNumberException("private words key=SECRET 99.1% " + "1".repeat(50) + " 2 3 4 5 6 7 8 9");
+        assertThat(error.clues()).hasSize(8).contains("99.1","NUMERIC_TOKEN_TOO_LONG");
+        assertThat(error.clues().toString()).doesNotContain("private","SECRET");
+        assertThat(error.at(UnverifiedInsightNumberException.Field.TITLE).field()).isEqualTo(UnverifiedInsightNumberException.Field.TITLE);
+        assertThat(error.getMessage()).doesNotContain("99.1","SECRET");
+    }
     @Test void tokenReferencesAreExactAndCannotCreateUnknownFactsOrCalculations() {
         var numbers=new InsightNumberRenderer(List.of(revenue("f1","161300000",2026),revenue("f2","126000000",2025)));
         assertThat(numbers.referencedFacts("{{period:f1}} {{value:f1}} 전년 대비 {{yoy:f1:f2}}"))

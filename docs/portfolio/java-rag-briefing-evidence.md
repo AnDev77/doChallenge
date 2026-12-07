@@ -134,3 +134,5 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 2026-12-07 14:10 KST 최종 로컬: Java237/실제 OpenSearch4 모두 실패·오류·생략0, 인프라6개·JAR·Docker·LOCAL_VALIDATION_PASSED. 보존 로그 work/tools/event-selection-vector-cache-final-validation-20261207.log. 로컬 manifest list sha256:5eea22a35e5de4c74bb0c68d9bdde221b5c2dc5162a9b5c428269b20ade39aab. 실제 엔진의 합성 벡터 자료에서 재사용14/신규0→재사용14/신규1, 재사용36/신규0→재사용36/신규1을 확인했다. 새 출처 ID/해시 반환도 확인했으며 실제 Gemini 비용/시간 결과와 구분한다. 원격 CI·새 운영 실행·정확한 콘텐츠 승인/공개·프론트 인수는 후속 기록한다.
 
 2026-12-07 실제 관찰: PR57 배포 후 CAMT finding0, SPCX VALIDATION 실패. 동결 벡터 재사용280/신규0 및1336/신규7 확인. 숫자 검증 실패를 완료 사례로 쓰지 않는다. 생성 표현·고정 진단 코드 보완의 로컬/CI·재생성 결과는 [리뷰](../reviews/insight-numeric-generation-diagnostics-review.md)에 후속 기록한다.
+
+2026-12-07: PR58 배포 후 자동 수집 newDocumentVersions0·동결 snapshot 재사용을 확인했으나 SPCX 숫자 검증 실패는 남았다. [공시 유형 숫자 경계 리뷰](../reviews/source-form-number-context-review.md)에 재현/보완과 실제 미검증을 기록한다. 첫 두 공개·완전한 자동화 성공으로 표현하지 않는다.

@@ -248,6 +248,34 @@ class StructuredInsightFlowTest {
         assertThat(published.path("sections").get(0).path("claims").get(0).path("text").asText()).isEqualTo(expected);
         assertThat(published.toString()).doesNotContain("{{");
     }
+    @Test void boundFormMetadataCanAppearInTitlesAndUnknownClaimsWithoutInventingFinancialFacts() throws Exception {
+        var jdbc=database();long document=seed(jdbc,"SPCX");var mapper=new ObjectMapper();
+        var service=new StructuredInsightService(jdbc,(instruction,input)->{
+            var response=(com.fasterxml.jackson.databind.node.ObjectNode)read(completeOutput(input));
+            response.put("title","{{source-form}} 실적 검토");
+            ((com.fasterxml.jackson.databind.node.ObjectNode)response.path("sections").get(1).path("claims").get(0))
+                .put("text","10-Q에서 명시적 수치 전망을 확인하지 못했습니다.");
+            return response.toString();
+        },mapper,directory.toString(),evidence(jdbc));
+        var draft=service.generate(document);
+        assertThat(draft.path("title").asText()).isEqualTo("10-Q 실적 검토");
+        assertThat(draft.path("reviewFindings")).isEmpty();
+        var published=service.approve(draft.path("publicationId").asText(),draft.path("contentSha256").asText(),"test-reviewer");
+        assertThat(published.path("title").asText()).isEqualTo("10-Q 실적 검토");
+    }
+    @Test void numericRepairGetsBoundedFieldAndNumbersWithoutCopyingRejectedSentence() throws Exception {
+        var jdbc=database();long document=seed(jdbc,"CAMT");var mapper=new ObjectMapper();var calls=new AtomicInteger();
+        var service=new StructuredInsightService(jdbc,(instruction,input)->{
+            var result=(com.fasterxml.jackson.databind.node.ObjectNode)read(completeOutput(input));
+            if(calls.incrementAndGet()==1) result.put("title","REJECTED_PRIVATE_SENTENCE 9999");
+            else assertThat(instruction).contains("Unverified numeric tokens in TITLE: [9999]")
+                .doesNotContain("REJECTED_PRIVATE_SENTENCE");
+            return result.toString();
+        },mapper,directory.toString(),evidence(jdbc));
+        var draft=service.generate(document);
+        assertThat(calls).hasValue(2);assertThat(draft.path("reviewFindings")).isEmpty();
+        assertThat(draft.path("title").asText()).doesNotContain("REJECTED_PRIVATE_SENTENCE","9999");
+    }
 
     @Test void summaryWithoutRevenueAmountIsRejectedDespiteValidFactReference() throws Exception {
         var jdbc = database(); long document = seed(jdbc,"CAMT");

@@ -81,3 +81,5 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 2026-12-07 14:10 KST 최종 로컬: Java237/실제 OpenSearch4 모두 실패·오류·생략0, 인프라6개·JAR·Docker·LOCAL_VALIDATION_PASSED. 보존 로그 work/tools/event-selection-vector-cache-final-validation-20261207.log. 로컬 manifest list sha256:5eea22a35e5de4c74bb0c68d9bdde221b5c2dc5162a9b5c428269b20ade39aab. 실제 엔진의 합성 벡터 자료에서 재사용14/신규0→재사용14/신규1, 재사용36/신규0→재사용36/신규1을 확인했다. 새 출처 ID/해시 반환도 확인했으며 실제 Gemini 비용/시간 결과와 구분한다. 원격 CI·새 운영 실행·정확한 콘텐츠 승인/공개·프론트 인수는 후속 기록한다.
 
 2026-12-07 p.9~10/12/13 보충: [숫자 생성·진단 리뷰](../reviews/insight-numeric-generation-diagnostics-review.md). 비공개 고정 오류 코드/임의 메시지 차단과 숫자 표시 유지. 단위·전체 검증 및 실제 생성 결과를 구분한다.
+
+2026-12-07 p.9~10/12/13 후속: [공시 유형 숫자 경계](../reviews/source-form-number-context-review.md). 현재 검증된 SEC 유형만 메타데이터로 허용하고 임의 재무 수치는 차단한다. 거부 문장 전체가 아닌 제한 숫자 조각/필드만 비공개 진단한다. 실제 모델 결과는 별도다.

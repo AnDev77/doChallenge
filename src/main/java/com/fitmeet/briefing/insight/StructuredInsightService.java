@@ -47,6 +47,8 @@ public class StructuredInsightService {
         This includes years, quarters, dates, amounts, EPS, service lines, ARPU and calculated changes,
         in claim text AND titles. Use period tokens for periods. Never type digits outside catalog tokens.
         The server renders the tokens as readable numbers for users; do not omit any required numeric facts.
+        Use {{source-form}} for the document form when needed; source identifiers are not financial facts.
+        Token displays already contain their units and percentage signs; never append duplicate units or %.
         Example pattern: 매출은 {{value:f1}}로 전년 동기 {{value:f2}} 대비 {{yoy:f1:f2}} 증가했습니다.
         This is a syntax example, not evidence; use only tokens actually present in this input's catalog.
         Every claim must reference ALL factIds used by its number expressions. Never invent amounts, percentages,
@@ -160,15 +162,15 @@ public class StructuredInsightService {
         var input = mapper.createObjectNode().put("symbol", source.symbol()).put("sourceVersion","document-"+documentId);
         input.set("facts", factArray.deepCopy());
         input.set("evidence",evidenceArray.deepCopy());
-        input.set("numberCatalog", new InsightNumberRenderer(facts).catalog(mapper));
+        input.set("numberCatalog", new InsightNumberRenderer(facts,source.form()).catalog(mapper));
         var requirements=input.putArray("requiredFactIds");InsightPublicationChecks.requiredFactIds(body).forEach(requirements::add);
         var allowedEvidence=new HashSet<String>(); evidenceArray.forEach(e->allowedEvidence.add(e.path("id").asText()));
         var runs=new InsightGenerationRuns(jdbc);
-        String inputHash=hash(("structured-v7|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
+        String inputHash=hash(("structured-v8|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
         var lease=runs.start(inputHash,documentId,snapshot.id(),retry);
         if(lease.existingPublication()!=null) return inspect(lease.existingPublication());
         try {
-        JsonNode generated = generateValidated(input.toString(), facts,allowedEvidence,body,stage->runs.stage(lease,stage));
+        JsonNode generated = generateValidated(input.toString(), facts,allowedEvidence,body,source.form(),stage->runs.stage(lease,stage));
         body.put("title", generated.path("title").asText());
         body.set("sections", generated.path("sections"));
         var findings=body.putArray("reviewFindings"); InsightPublicationChecks.findings(body).forEach(findings::add);
@@ -193,38 +195,54 @@ public class StructuredInsightService {
             return inspect(body.path("publicationId").asText());
         });
         } catch(RuntimeException error){
+            logNumericClues(error);
             log.warn("INSIGHT_GENERATION_FAILURE_V1 documentId={} code={}",documentId,InsightFailureDiagnostics.code(error));
             runs.failed(lease);throw error;
         } finally{runs.release(lease);}
     }
 
     /** One format repair only. The rejected answer is never persisted or treated as source evidence. */
-    private JsonNode generateValidated(String input, List<FinancialFact> facts,Set<String> evidenceIds,ObjectNode body,java.util.function.Consumer<String> stage) {
+    private JsonNode generateValidated(String input, List<FinancialFact> facts,Set<String> evidenceIds,ObjectNode body,String sourceForm,java.util.function.Consumer<String> stage) {
         stage.accept("MODEL");
         String raw = model.complete(INSTRUCTION, input);
         stage.accept("VALIDATION");
         try {
-            var parsed=parseModel(raw, facts,evidenceIds);
+            var parsed=parseModel(raw, facts,evidenceIds,sourceForm);
             var candidate=body.deepCopy();candidate.set("sections",parsed.path("sections"));
             var missing=InsightPublicationChecks.findings(candidate);
             if(!missing.isEmpty()) throw new IllegalStateException("Publication coverage incomplete: "+String.join(", ",missing));
             return parsed;
         } catch (IllegalStateException rejected) {
+            logNumericClues(rejected);
             String repair = INSTRUCTION + "\nA previous answer was rejected: " + rejected.getMessage()
                 + ". Return a fresh valid JSON answer using the SAME supplied source/facts. "
                 + "Keep useful numbers in the explanation. Use supplied numberCatalog tokens inline, "
                 + "and include every referenced fact ID. Use catalog periods and server calculations; "
                 + "do not guess or recompute missing values. "
                 + "Use 영업 파이프라인, never 판매망. Keep the required schema and all three sections.";
+            if(rejected instanceof UnverifiedInsightNumberException number)
+                repair+="\nUnverified numeric tokens in "+number.field()+": "+number.clues()
+                    +". Replace them with exact supplied numberCatalog tokens, including periods or source-form. "
+                    +"Do not append units or % to tokens. Remove list numbering, not required financial facts.";
             // A provider/network failure is outside this catch; no extra provider retry is added here.
             stage.accept("REPAIR_MODEL");
             String repaired=model.complete(repair,input);
             stage.accept("VALIDATION");
-            return parseModel(repaired, facts,evidenceIds);
+            return parseModel(repaired, facts,evidenceIds,sourceForm);
         }
     }
 
-    private JsonNode parseModel(String raw, List<FinancialFact> facts,Set<String> evidenceIds) {
+    private static void logNumericClues(RuntimeException error) {
+        if(error instanceof UnverifiedInsightNumberException number)
+            log.warn("INSIGHT_NUMBER_DIAGNOSTIC_V1 field={} remainingNumericTokens={}",number.field(),number.clues());
+    }
+
+    private static String renderField(InsightNumberRenderer numbers,String text,Set<String> refs,UnverifiedInsightNumberException.Field field) {
+        try{return numbers.render(text,refs);}
+        catch(UnverifiedInsightNumberException error){throw error.at(field);}
+    }
+
+    private JsonNode parseModel(String raw, List<FinancialFact> facts,Set<String> evidenceIds,String sourceForm) {
         if (raw == null || raw.length() > 24000) throw new IllegalStateException("Oversized model output");
         try (var parser = mapper.getFactory().createParser(raw)) {
             parser.enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
@@ -233,7 +251,7 @@ public class StructuredInsightService {
                 || value.path("title").asText().isBlank() || value.path("title").asText().length() > 200
                 || !value.path("sections").isArray() || value.path("sections").size() != 3) throw new IllegalStateException("Invalid model sections");
             var allowed = facts.stream().map(FinancialFact::id).collect(java.util.stream.Collectors.toSet());
-            var numbers = new InsightNumberRenderer(facts);
+            var numbers = new InsightNumberRenderer(facts,sourceForm);
             var used = new HashSet<String>();
             int i = 0;
             for (var section : value.path("sections")) {
@@ -268,7 +286,7 @@ public class StructuredInsightService {
                     var citations=new LinkedHashSet<String>(); claim.path("evidenceIds").forEach(e->citations.add(e.asText()));
                     seen.forEach(id->citations.add("fact-"+id));
                     var claimEvidence=((ObjectNode)claim).putArray("evidenceIds"); citations.forEach(claimEvidence::add);
-                    String rendered = numbers.render(text, seen);
+                    String rendered = renderField(numbers,text,seen,UnverifiedInsightNumberException.Field.CLAIM_TEXT);
                     for(var fact:facts) if(seen.contains(fact.id())&&fact.kind().equals("GUIDANCE")
                         &&(!rendered.contains(InsightNumberRenderer.display(fact))||!rendered.contains(InsightNumberRenderer.period(fact))))
                         throw new IllegalStateException("Guidance amount, qualifier or period omitted");
@@ -276,11 +294,11 @@ public class StructuredInsightService {
                     ((ObjectNode) claim).put("text", InsightNumberRenderer.normalizeKoreanProse(rendered));
                     if (text.contains("판매망")) throw new IllegalStateException("Sales pipeline translation rejected");
                 }
-                String renderedTitle = numbers.render(section.path("title").asText(), allowed);
+                String renderedTitle = renderField(numbers,section.path("title").asText(),allowed,UnverifiedInsightNumberException.Field.SECTION_TITLE);
                 if (renderedTitle.length() > 200) throw new IllegalStateException("Rendered section title too long");
                 ((ObjectNode) section).put("title", InsightNumberRenderer.normalizeKoreanProse(renderedTitle));
             }
-            String renderedTitle = numbers.render(value.path("title").asText(), allowed);
+            String renderedTitle = renderField(numbers,value.path("title").asText(),allowed,UnverifiedInsightNumberException.Field.TITLE);
             if (renderedTitle.length() > 300) throw new IllegalStateException("Rendered title too long");
             ((ObjectNode) value).put("title", InsightNumberRenderer.normalizeKoreanProse(renderedTitle));
             var revenue = facts.stream().filter(f -> f.metric().equals("revenue") && f.kind().equals("ACTUAL") && f.segment().equals("CONSOLIDATED") && f.start() != null
