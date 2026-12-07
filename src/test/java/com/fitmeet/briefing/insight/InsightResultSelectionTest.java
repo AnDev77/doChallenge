@@ -44,11 +44,14 @@ class InsightResultSelectionTest {
     }
 
     long seed(String symbol, String html) throws Exception {
+        return seed(symbol,html,"6-K");
+    }
+    long seed(String symbol,String html,String form) throws Exception {
         String cik = symbol.equals("CAMT") ? "0001109138" : "0001181412";
-        var issuer = new SecIssuer(symbol, cik, Set.of("6-K"));
+        var issuer = new SecIssuer(symbol, cik, Set.of(form));
         byte[] bytes = html.replace("<body>", "<body><p>Source document for the reporting period.</p>").getBytes(StandardCharsets.UTF_8);
         var raw = new RawFilingStore().save(directory, bytes);
-        new FilingDocumentRepository(jdbc).save(new SecFiling(issuer, "0001181412-26-000001", "6-K",
+        new FilingDocumentRepository(jdbc).save(new SecFiling(issuer, "0001181412-26-000001", form,
                 Instant.parse("2026-11-01T00:00:00Z"), "report.htm"), Instant.parse("2026-12-03T00:00:00Z"), raw,
                 FilingChunker.chunks(bytes));
         new KeywordReadinessService(jdbc).markPendingReady(100);
@@ -99,5 +102,40 @@ class InsightResultSelectionTest {
         seed("SPCX", InsightTestFilings.spcx());
         seed("SPCX", FinancialFactExtractorTest.tagged("14,575", "6", "999"));
         assertThatThrownBy(()->runner.latestResults("SPCX")).hasMessageContaining("issuer mismatch");
+    }
+
+    private String event(String item,String body) {
+        return "<html><body><h1>FORM 8-K</h1><p>CURRENT REPORT</p><p>Class A common stock, $0.001 par value.</p>"
+            +"<xbrli:identifier>0001181412</xbrli:identifier><p>Item "+item+".</p><p>"+body+"</p></body></html>";
+    }
+    @ParameterizedTest @ValueSource(strings={"2.03","5.02","8.01","1.01"})
+    void eventOnlyFinancialCurrentReportsDoNotHideTheLatestQuarterlyResults(String item) throws Exception {
+        long quarterly=seed("SPCX",InsightTestFilings.spcx());
+        long latest=seed("SPCX",event(item,item.equals("5.02")?"A director resigned without disagreement on company policies.":"The company entered a master finance lease for equipment with payments of $51.3 billion."),"8-K");
+        assertThat(service.hasQuarterlyResults(latest)).isFalse();
+        assertThat(runner.latestResults("SPCX")).isEqualTo(quarterly);
+        assertThatThrownBy(()->service.generate(latest)).hasMessageContaining("No supported");
+    }
+    @Test void unsupportedEarningsCurrentReportCannotBeSkipped() throws Exception {
+        seed("SPCX",InsightTestFilings.spcx());
+        seed("SPCX",event("2.02","Quarterly financial results use an unsupported presentation."),"8-K");
+        assertThatThrownBy(()->runner.latestResults("SPCX")).hasMessageContaining("No supported");
+    }
+    @Test void leaseHeadingCannotHideAnUnsupportedResultsPresentation() throws Exception {
+        seed("SPCX",InsightTestFilings.spcx());
+        seed("SPCX",event("8.01","A finance lease was signed. Quarterly financial results and revenues use an unsupported presentation."),"8-K");
+        assertThatThrownBy(()->runner.latestResults("SPCX")).hasMessageContaining("No supported");
+    }
+    @Test void unrecognizedOtherEventsRemainExplicitErrors() throws Exception {
+        seed("SPCX",InsightTestFilings.spcx());
+        seed("SPCX",event("8.01","A new commercial agreement involves $40 billion."),"8-K");
+        assertThatThrownBy(()->runner.latestResults("SPCX")).hasMessageContaining("No supported");
+    }
+    @Test void eventClassificationStillChecksTaggedIssuerAndParsedIntegrity() throws Exception {
+        long mismatch=seed("SPCX",event("2.03","The equipment finance lease involves $40 billion.").replace("0001181412</xbrli:identifier>","999</xbrli:identifier>"),"8-K");
+        assertThatThrownBy(()->service.hasQuarterlyResults(mismatch)).hasMessageContaining("issuer mismatch");
+        long corrupt=seed("SPCX",event("5.02","A director resigned without disagreement on company policies."),"8-K");
+        jdbc.update("UPDATE rag_chunk SET text_sha256=? WHERE document_id=?","0".repeat(64),corrupt);
+        assertThatThrownBy(()->service.hasQuarterlyResults(corrupt)).hasMessageContaining("Parsed source hash mismatch");
     }
 }

@@ -27,7 +27,9 @@ public class InsightSearchSnapshots implements InsightEvidenceSource {
         var eligible=new EligibleEvidenceStore(jdbc).load(source.symbol(),asOf,days,null,20001);
         if(eligible.stream().noneMatch(e->e.documentId()==documentId)) throw new IllegalStateException("Requested document absent from search snapshot");
         String id=UUID.randomUUID().toString(),index="sg-briefing-"+source.symbol().toLowerCase(Locale.ROOT)+"-"+id;
-        search(index,"hybrid").build(source.symbol(),asOf,days);
+        var previous=jdbc.query("SELECT index_name,manifest_sha256 FROM insight_search_snapshot WHERE symbol=? ORDER BY created_at DESC LIMIT 3",
+            (rs,n)->new FrozenDocumentEmbeddings.Source(rs.getString(1),rs.getString(2)),source.symbol());
+        search(index,"hybrid").build(source.symbol(),asOf,days,previous);
         var meta=metadata(index);
         jdbc.update("INSERT INTO insight_search_snapshot(id,document_id,symbol,index_name,as_of,days,manifest_sha256,created_at) VALUES(?,?,?,?,?,?,?,?)",
             id,documentId,source.symbol(),index,LocalDateTime.ofInstant(asOf,ZoneOffset.UTC),days,meta.path("manifest_sha256").asText(),LocalDateTime.now(ZoneOffset.UTC));
