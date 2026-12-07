@@ -58,6 +58,14 @@ public class StructuredInsightService {
         for source-supported limitations or missing information. Never confuse sales pipeline (영업 기회)
         with backlog (수주잔고), GAAP with adjusted metrics, a quarter with year-to-date cash flow,
         or service lines with people. Include opposing or limiting evidence, not only positive facts.
+        requiredFactIds lists the core facts that MUST be discussed with their values and periods.
+        Cover GAAP AND non-GAAP margins/EPS, profit, cash flow and every supplied segment/KPI.
+        Split highlights into up to four concise claims, each <=1000 characters, with ALL five claim fields.
+        Use exact supplied evidence IDs, never chunk numbers or sourceVersionId as evidence IDs.
+        Discuss concrete source-specific risks with evidenceIds and FACT or INTERPRETATION kind.
+        UNKNOWN is for actual information gaps, not a substitute for risk paragraphs provided in evidence.
+        Catalog displays already include 약/초과 and periods already include 연간. Do not repeat them.
+        Use natural Korean particles: 달러로, 달러를, 달러/주로; never 달러으로 or 달러을.
         """;
 
     @Autowired
@@ -149,13 +157,14 @@ public class StructuredInsightService {
         input.set("facts", factArray.deepCopy());
         input.set("evidence",evidenceArray.deepCopy());
         input.set("numberCatalog", new InsightNumberRenderer(facts).catalog(mapper));
+        var requirements=input.putArray("requiredFactIds");InsightPublicationChecks.requiredFactIds(body).forEach(requirements::add);
         var allowedEvidence=new HashSet<String>(); evidenceArray.forEach(e->allowedEvidence.add(e.path("id").asText()));
         var runs=new InsightGenerationRuns(jdbc);
-        String inputHash=hash(("structured-v4|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
+        String inputHash=hash(("structured-v5|"+modelVersion+"|"+source+"|"+snapshot.id()+"|"+snapshot.manifestSha256()+"|"+input).getBytes(StandardCharsets.UTF_8));
         var lease=runs.start(inputHash,documentId,snapshot.id(),retry);
         if(lease.existingPublication()!=null) return inspect(lease.existingPublication());
         try {
-        JsonNode generated = generateValidated(input.toString(), facts,allowedEvidence,stage->runs.stage(lease,stage));
+        JsonNode generated = generateValidated(input.toString(), facts,allowedEvidence,body,stage->runs.stage(lease,stage));
         body.put("title", generated.path("title").asText());
         body.set("sections", generated.path("sections"));
         var findings=body.putArray("reviewFindings"); InsightPublicationChecks.findings(body).forEach(findings::add);
@@ -183,12 +192,16 @@ public class StructuredInsightService {
     }
 
     /** One format repair only. The rejected answer is never persisted or treated as source evidence. */
-    private JsonNode generateValidated(String input, List<FinancialFact> facts,Set<String> evidenceIds,java.util.function.Consumer<String> stage) {
+    private JsonNode generateValidated(String input, List<FinancialFact> facts,Set<String> evidenceIds,ObjectNode body,java.util.function.Consumer<String> stage) {
         stage.accept("MODEL");
         String raw = model.complete(INSTRUCTION, input);
         stage.accept("VALIDATION");
         try {
-            return parseModel(raw, facts,evidenceIds);
+            var parsed=parseModel(raw, facts,evidenceIds);
+            var candidate=body.deepCopy();candidate.set("sections",parsed.path("sections"));
+            var missing=InsightPublicationChecks.findings(candidate);
+            if(!missing.isEmpty()) throw new IllegalStateException("Publication coverage incomplete: "+String.join(", ",missing));
+            return parsed;
         } catch (IllegalStateException rejected) {
             String repair = INSTRUCTION + "\nA previous answer was rejected: " + rejected.getMessage()
                 + ". Return a fresh valid JSON answer using the SAME supplied source/facts. "
@@ -223,14 +236,19 @@ public class StructuredInsightService {
                     || section.path("claims").isEmpty() || section.path("claims").size() > 4) throw new IllegalStateException("Invalid model section");
                 for (var claim : section.path("claims")) {
                     String kind = claim.path("kind").asText(), text = claim.path("text").asText();
-                    if (claim.size() != 5 || !claim.path("id").asText().matches("[a-zA-Z][a-zA-Z0-9_-]{0,60}")
-                        || !used.add(claim.path("id").asText()) || !claim.path("text").isTextual() || text.isBlank() || text.length() > 1000
-                        || !List.of("FACT", "INTERPRETATION", "MANAGEMENT_GUIDANCE", "UNKNOWN").contains(kind)
-                        || !claim.path("factIds").isArray() || !claim.path("evidenceIds").isArray()
-                        || claim.path("evidenceIds").size() > 20
-                        || java.util.stream.StreamSupport.stream(claim.path("evidenceIds").spliterator(),false).anyMatch(e->!e.isTextual()||!evidenceIds.contains(e.asText()))
-                        || (!kind.equals("UNKNOWN") && claim.path("evidenceIds").isEmpty()))
-                        throw new IllegalStateException("Invalid model claim");
+                    if(claim.size()!=5||!claim.path("factIds").isArray()||!claim.path("evidenceIds").isArray())
+                        throw new IllegalStateException("Invalid model claim: exactly id,text,kind,factIds,evidenceIds required");
+                    if(!claim.path("id").asText().matches("[a-zA-Z][a-zA-Z0-9_-]{0,60}")||!used.add(claim.path("id").asText()))
+                        throw new IllegalStateException("Invalid model claim: unique valid claim ID required");
+                    if(!claim.path("text").isTextual()||text.isBlank()||text.length()>1000)
+                        throw new IllegalStateException("Invalid model claim: text must contain 1..1000 characters; split long claims");
+                    if(!List.of("FACT","INTERPRETATION","MANAGEMENT_GUIDANCE","UNKNOWN").contains(kind))
+                        throw new IllegalStateException("Invalid model claim: unsupported kind");
+                    if(claim.path("evidenceIds").size()>20||java.util.stream.StreamSupport.stream(claim.path("evidenceIds").spliterator(),false)
+                            .anyMatch(e->!e.isTextual()||!evidenceIds.contains(e.asText())))
+                        throw new IllegalStateException("Invalid model claim: evidence IDs must come from supplied evidence catalog");
+                    if(!kind.equals("UNKNOWN")&&claim.path("evidenceIds").isEmpty())
+                        throw new IllegalStateException("Invalid model claim: non-UNKNOWN claims require evidence IDs");
                     var seen = new HashSet<String>();
                     for (var ref : claim.path("factIds")) if (!ref.isTextual() || !allowed.contains(ref.asText()) || !seen.add(ref.asText()))
                         throw new IllegalStateException("Unknown or duplicate fact reference");

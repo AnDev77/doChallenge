@@ -458,3 +458,11 @@ Learner's High 대조: p.6 해시/정책 버전, p.12 실패 회귀 재실행·�
 실제 설치에서 Docker Go template가 SSM 변수로 해석돼 실패했다. 고정 helper를 동일 바이트의 base64 payload로 전달하도록 renderer를 보완하고 원본 동일성·이중 중괄호 부재·구문 회귀를 추가했다. 로컬 계약6개 통과이며 Java/Docker 입력은 PR54 전체213/OpenSearch4 검증과 같다. 권한·실행 로직은 바꾸지 않는다. [오류·구조·검증·남은 조건](docs/reviews/insight-refresh-ssm-render-review.md).
 
 Learner's High 대조: p.12의 모의 검사와 실제 서비스 검증을 구분해 재현을 회귀로 추가했다. 실제 자동 실행은 별도 인수다.
+
+## 실제 초안의 위험 근거·필수 설명 보완 — 2026-12-07
+
+실제 CAMT REVIEW의 중요 설명 누락2건·위험 본문 검색 누락과 SPCX claim 검증 거부를 확인했다. 세 주제 하이브리드 검색에서 내용 없는 위험 제목을 제외하고, 공개 검사와 같은 필수 사실 목록·한 번의 coverage 재작성·고정 거부 이유를 추가했다. 모델 최대2회·수치/기간/근거/승인 경계는 유지한다. [파일·오류·설계·시험·미검증 범위](docs/reviews/insight-generation-completeness-review.md). 집중95개/JAR 통과, 전체 로컬/새 실제 모델·공개·자동화 인수는 별도다.
+
+Learner's High 대조: p.12 실제 실패의 회귀와 재실행, p.13 근거·내용 충분성과 제한된 재작성, p.6 입력 중복 방지·무결성 보존에 연결했다. 실제 검색 품질 성과는 합성 벡터 시험으로 주장하지 않는다.
+
+2026-12-07 09:54 KST 로컬 최종: Java216/실제 OpenSearch4 모두 실패·오류·생략0, 인프라6개·JAR·Docker·LOCAL_VALIDATION_PASSED. 보존 로그 work/tools/insight-completeness-local-validation-20261207.log. 로컬 manifest list sha256:8bf49f0966483da218102e31db5bb7f8425801e054d9f5266c11c57cb6aeb9f8. 실제 고정 CAMT 색인의 진단용 BM25 질의에서도 위험 본문234/235가1/2위, 제목210은4위였다. 이 단일 질의의 BM25 결과를 전체 하이브리드/Gemini 품질 개선 성과로 표현하지 않는다. 새 실제 생성과 내용·공개·자동화 인수는 별도다.
