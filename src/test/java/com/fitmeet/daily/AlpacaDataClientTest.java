@@ -36,7 +36,7 @@ class AlpacaDataClientTest {
             "{\"news\":["+article("2","1.25")+"],\"next_page_token\":null}"),5);
         assertThat(result.bars()).hasSize(1);assertThat(result.news()).hasSize(2);assertThat(result.pages()).hasSize(6);
         assertThat(result.bars().getFirst().close()).isEqualByComparingTo("105.987654321");
-        assertThat(urls.get(2)).contains("feed=sip","adjustment=split","asof=2026-12-07","2026-12-08T04%3A59%3A59.999999999Z");
+        assertThat(urls.get(2)).contains("feed=sip","adjustment=split","asof=2026-12-07","2026-12-08T01%3A00%3A00Z");
         assertThat(urls.get(3)).contains("page_token=bar%2B%2F%3Dnext");
         assertThat(urls.get(5)).contains("page_token=news%2B%2F%3Dnext");
         for(var page:result.pages())assertThat(page.sha256()).isEqualTo(AlpacaDataClient.hash(page.bytes()));

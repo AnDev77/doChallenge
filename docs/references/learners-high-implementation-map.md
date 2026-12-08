@@ -87,3 +87,7 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 2026-12-07 p.12/13/9~10 후속: [분기·누적 실적 커버리지](../reviews/quarter-ytd-insight-coverage-review.md). 실제 누적 핵심지표 누락·CapEx/현금 혼동 가능성을 보완하고 작업 성공과 공개 품질을 구분한다. 전체 및 실제 모델 결과를 별도로 확인한다.
 
 2026-12-08 뉴스 입력 보충: p.6 원본/기사 버전 분리는 RawNewsCaptureStore/NewsArticle/NewsCaptureMain, p.12 페이지·정정·휴장·수치 경계는 src/test/java/com/fitmeet/daily의 시험에 연결한다. [리뷰](../reviews/alpaca-news-capture-review.md)에 로컬/CI/실자료 상태를 구분한다. DB 생성 작업의 멱등 처리·실제 모델 품질은 이번 캡처 구현에 포함되지 않는다.
+
+## 2026-12-08 뉴스 공개 연결의 적용 근거
+
+p.6 불변 캡처/별도 관측·원본 재검증(DailyStore/VerifiedNewsCapture), p.9~10 고정 실패 코드와 사용 정책 reference, p.12 DailyBriefingFlowTest/DailyHttpIntegrationTest/NewsOpenSearchIntegrationTest, p.13 DailyNumberCatalog/생성 검증/해시 승인으로 연결했다. 실제 MySQL 동시성·증분 checkpoint/영속 색인 job·실제 Gemini 품질/공개 성과는 아직 근거가 아니다. [이번 리뷰](../reviews/daily-news-publication-review.md), [새 명세 대조·후속 계획](../daily/news-ingestion-follow-up-plan.md).

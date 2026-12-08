@@ -77,6 +77,12 @@ tasks.register('liveFilingFacts', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.fitmeet.briefing.insight.LiveFilingFactAudit'
 }
+tasks.register('dailyClientContract', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.fitmeet.daily.DailyClientContractAudit'
+    args layout.buildDirectory.file('daily-client-contract.json').get().asFile.absolutePath
+}
 
 // Never runs as part of test/check/build. Secrets are supplied only to this task.
 tasks.register('smtpDeliverySmoke', JavaExec) {

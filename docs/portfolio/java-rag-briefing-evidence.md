@@ -144,3 +144,7 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 기사 발행/수정/수집 시각과 원본/내용 해시를 분리하고, 기사 페이지 누락·한 캡처 내 수정·미래 자료·다른 종목을 거부하는 Java 수집기를 구현했다. 같은 feed/조정의 직전 거래일 수익률과 이전20세션 거래량 비율은 BigDecimal로 계산한다. [범위·시험·오류·미검증](../reviews/alpaca-news-capture-review.md). 실제 공급자 접근·AI 뉴스 설명 품질·공개 화면·수집 자동화 성공은 아직 포트폴리오 완료형 근거가 아니다.
 
 2026-12-08 로컬 최종: Java272(뉴스27 포함)/실제 OpenSearch4/인프라6/JAR/Docker 성공, 실패·오류·생략0. [상세 리뷰](../reviews/alpaca-news-capture-review.md). CI·실자료 뉴스/공개/자동화 완료와 구분한다.
+
+## 2026-12-08 뉴스 공개 연결의 적용 근거
+
+p.6 불변 캡처/별도 관측·원본 재검증(DailyStore/VerifiedNewsCapture), p.9~10 고정 실패 코드와 사용 정책 reference, p.12 DailyBriefingFlowTest/DailyHttpIntegrationTest/NewsOpenSearchIntegrationTest, p.13 DailyNumberCatalog/생성 검증/해시 승인으로 연결했다. 실제 MySQL 동시성·증분 checkpoint/영속 색인 job·실제 Gemini 품질/공개 성과는 아직 근거가 아니다. [이번 리뷰](../reviews/daily-news-publication-review.md), [새 명세 대조·후속 계획](../daily/news-ingestion-follow-up-plan.md).

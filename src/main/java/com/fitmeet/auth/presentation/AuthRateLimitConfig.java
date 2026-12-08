@@ -23,6 +23,10 @@ public class AuthRateLimitConfig implements WebMvcConfigurer, HandlerInterceptor
                 .exposedHeaders("Retry-After").allowCredentials(false);
         registry.addMapping("/api/v1/briefings/*").allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "OPTIONS").allowedHeaders("Accept").allowCredentials(false);
+        registry.addMapping("/api/v1/daily-briefings/*").allowedOrigins(allowedOrigins)
+                .allowedMethods("GET", "OPTIONS").allowedHeaders("Accept").allowCredentials(false);
+        registry.addMapping("/api/v1/daily-publications/*").allowedOrigins(allowedOrigins)
+                .allowedMethods("GET", "OPTIONS").allowedHeaders("Accept").allowCredentials(false);
         registry.addMapping("/api/v2/insights/*").allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "OPTIONS").allowedHeaders("Accept").allowCredentials(false);
         registry.addMapping("/api/v2/instruments/*/insights").allowedOrigins(allowedOrigins)

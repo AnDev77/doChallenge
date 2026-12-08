@@ -15,13 +15,13 @@ import java.util.Map;
 /** Frozen, explicitly scoped index generations; no live alias or implicit LIKE fallback. */
 public final class OpenSearchEvidenceSearch implements EvidenceSearch {
     private final OpenSearchHttp http;
-    private final EligibleEvidenceStore store;
+    private final com.fitmeet.briefing.retrieval.EvidenceSourceStore store;
     private final QueryEmbedding embedding;
     private final String index;
     private final String mode;
     private final int candidates;
 
-    public OpenSearchEvidenceSearch(OpenSearchHttp http, EligibleEvidenceStore store, QueryEmbedding embedding,
+    public OpenSearchEvidenceSearch(OpenSearchHttp http, com.fitmeet.briefing.retrieval.EvidenceSourceStore store, QueryEmbedding embedding,
                                     String index, String mode, int candidates) {
         if (index == null || !index.matches("sg-briefing-[a-z0-9-]{1,100}"))
             throw new IllegalArgumentException("Use an explicit sg-briefing- index generation");

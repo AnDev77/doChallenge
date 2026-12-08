@@ -71,6 +71,14 @@ public final class AlpacaDataClient {
         try {UUID.fromString(id);}catch(IllegalArgumentException error){throw new IOException("ALPACA_ASSET_SCHEMA");}
         return new Asset(id,symbol,text(node,"name"),text(node,"exchange"));
     }
+    public List<MarketSession> calendar(LocalDate start,LocalDate end,boolean paper) throws IOException,InterruptedException {
+        if(start==null||end==null||start.isAfter(end)||java.time.temporal.ChronoUnit.DAYS.between(start,end)>120)throw new IllegalArgumentException("Invalid calendar scope");
+        var values=fetch("https://"+(paper?"paper-api":"api")+".alpaca.markets/v2/calendar?start="+start+"&end="+end,new ArrayList<>());
+        if(!values.isArray()||values.size()>100)throw new IOException("ALPACA_CALENDAR_SCHEMA");var sessions=new TreeMap<LocalDate,MarketSession>();
+        for(var item:values){var session=MarketSession.fromAlpaca(text(item,"date"),text(item,"open"),text(item,"close"));
+            if(session.date().isBefore(start)||session.date().isAfter(end)||sessions.put(session.date(),session)!=null)throw new IOException("ALPACA_CALENDAR_SCOPE");}
+        return List.copyOf(sessions.values());
+    }
 
     /** No silent IEX/raw fallback, partial pagination success, or pre-listing ticker reuse. */
     public Capture capture(String symbol,String assetId,LocalDate validFrom,LocalDate start,LocalDate end,
@@ -91,19 +99,23 @@ public final class AlpacaDataClient {
         if(!assetId.equals(text(identity,"id"))||!symbol.equals(text(identity,"symbol"))
                 ||!"us_equity".equals(text(identity,"class"))||!"active".equals(text(identity,"status")))
             throw new IOException("ALPACA_ASSET_IDENTITY_MISMATCH");
-        var cal=fetch("https://"+(paper?"paper-api":"api")+".alpaca.markets/v2/calendar?start="+start+"&end="+end,pages);
+        // Carry upcoming authoritative sessions so public freshness handles weekends/holidays without weekday guesses.
+        LocalDate calendarEnd=end.plusDays(14);
+        var cal=fetch("https://"+(paper?"paper-api":"api")+".alpaca.markets/v2/calendar?start="+start+"&end="+calendarEnd,pages);
         if(!cal.isArray()||cal.size()>100)throw new IOException("ALPACA_CALENDAR_SCHEMA");
         var dates=new HashSet<LocalDate>();
         for(var item:cal){
             var session=MarketSession.fromAlpaca(text(item,"date"),text(item,"open"),text(item,"close"));
-            if(session.date().isBefore(start)||session.date().isAfter(end)||!dates.add(session.date()))throw new IOException("ALPACA_CALENDAR_SCOPE");
+            if(session.date().isBefore(start)||session.date().isAfter(calendarEnd)||!dates.add(session.date()))throw new IOException("ALPACA_CALENDAR_SCOPE");
             calendar.add(session);
         }
         calendar.sort(Comparator.comparing(MarketSession::date));
         var bars=new ArrayList<MarketBar>();var barDates=new HashSet<LocalDate>();
+        Instant dayEnd=end.plusDays(1).atStartOfDay(MarketSession.NEW_YORK).toInstant().minusNanos(1);
+        Instant barEnd=dayEnd.isAfter(newsEnd)?newsEnd:dayEnd;
         String base="https://data.alpaca.markets/v2/stocks/bars?symbols="+symbol+"&timeframe=1Day&start="
             +enc(start.atStartOfDay(MarketSession.NEW_YORK).toInstant().toString())+"&end="
-            +enc(end.plusDays(1).atStartOfDay(MarketSession.NEW_YORK).toInstant().minusNanos(1).toString())
+            +enc(barEnd.toString())
             +"&feed="+feed+"&adjustment="+adjustment+"&asof="+end+"&limit=1000&sort=asc";
         String token=null;var seen=new HashSet<String>();
         for(int page=0;;page++){

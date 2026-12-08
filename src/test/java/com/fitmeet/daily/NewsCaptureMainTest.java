@@ -27,6 +27,8 @@ class NewsCaptureMainTest {
         assertThat(refresh.inputSha256()).isEqualTo(first.inputSha256());
         assertThat(refresh.manifestSha256()).isNotEqualTo(first.manifestSha256());
         assertThat(NewsCaptureMain.save(directory,scope,capture("2.0",now),true).inputSha256()).isEqualTo(first.inputSha256());
+        var later=new NewsCaptureMain.Scope(scope.symbol(),scope.assetId(),scope.validFrom(),scope.start(),scope.end(),scope.newsStart(),scope.newsEnd().plusSeconds(60),scope.feed(),scope.adjustment(),scope.paper());
+        assertThat(NewsCaptureMain.save(directory,later,capture("2.0",now.plusSeconds(60)),true).inputSha256()).isEqualTo(first.inputSha256());
         assertThat(NewsCaptureMain.save(directory,scope,capture("2.01",now),true).inputSha256()).isNotEqualTo(first.inputSha256());
         var manifest=NewsCaptureMain.JSON.readTree(Files.readAllBytes(directory.resolve(first.manifestKey())));
         assertThat(manifest.path("fixture").asBoolean()).isTrue();
@@ -36,5 +38,10 @@ class NewsCaptureMainTest {
     @Test void explicitUuidAndEnvironmentAreRequiredForActualCollector(){
         assertThatThrownBy(()->NewsCaptureMain.Scope.parse(new String[]{"CAMT","fixture-asset","-","2026-12-01","2026-12-07",
             "2026-12-06T00:00:00Z","2026-12-07T00:00:00Z","sip","split",directory.toString(),"paper"})).isInstanceOf(IllegalArgumentException.class);
+    }
+    @Test void documentedCompleteCommandHasElevenArgumentsAndPreservesTheOutputDirectory(){
+        var scope=NewsCaptureMain.Scope.parse(new String[]{"CAMT","11111111-1111-4111-8111-111111111111","-","2026-12-01","2026-12-07",
+            "2026-12-06T00:00:00Z","2026-12-07T00:00:00Z","sip","split",directory.toString(),"paper"});
+        assertThat(scope.symbol()).isEqualTo("CAMT");assertThat(scope.paper()).isTrue();assertThat(scope.feed()).isEqualTo("sip");
     }
 }
