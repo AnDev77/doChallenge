@@ -44,7 +44,8 @@ public final class MarketMetrics {
         }
         var current=eligible.get(sessionDate);var previousSession=sessions.lowerEntry(sessionDate);
         var previous=previousSession==null?null:eligible.get(previousSession.getKey());
-        if(current==null||current.close().signum()==0)return unavailable(symbol,sessionDate,asOf,"CURRENT_CLOSE_MISSING");
+        if(current==null||current.close().signum()==0)return new Result(symbol,sessionDate,previousSession==null?null:previousSession.getValue().closesAt(),target.closesAt(),
+            asOf,feed,adjustment,null,previous==null?null:previous.close(),null,null,Direction.UNKNOWN,Status.UNAVAILABLE,List.of("CURRENT_CLOSE_MISSING"));
         BigDecimal change=null,ratio=null;Direction direction=Direction.UNKNOWN;
         if(previous==null||previous.close().signum()==0)findings.add("PREVIOUS_SESSION_CLOSE_MISSING");
         else {

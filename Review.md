@@ -496,3 +496,9 @@ Learner's High 대조: p.12 실제 누락 재현·회귀, p.13 수치/기간·�
 ## 2026-12-08 Alpaca 뉴스 수집·거래일/수치 계산
 
 변경 파일·설계 이유·추가 기능·계획과의 관계·시험/미검증·Learner's High 대조는 [기능 리뷰](docs/reviews/alpaca-news-capture-review.md)에 기록한다. [원본 명세](docs/references/shockgraph-us-fintech-priority-spec-2026-12-03.md) §3.1/4/7과 [금요일 실행 카드](docs/news-market-release-2026-12-11.md)를 연결했다. Alpaca 공급원은 기존 결정이다. 이번 수집 단계를 뉴스 요약/공개 API/웹/자동화 전체 완료로 표시하지 않는다.
+
+## 2026-12-08 뉴스 요약·등락 근거 공개 연결
+
+[기능 리뷰](docs/reviews/daily-news-publication-review.md)에 V8 원본/시세/뉴스 저장, 검증 숫자 렌더링, 뉴스 하이브리드 검색, 다섯 섹션 생성·해시 승인·공개 GET, 고정 ECR 자동화를 기록했다. 오늘 받은 증분 수집 명세는 [후속 계획](docs/daily/news-ingestion-follow-up-plan.md)으로 대조했고, checkpoint/영속 index job/실제 MySQL 동시성은 미구현으로 남겼다. 로컬·CI·실자료·공개를 각각 판정한다.
+
+Learner's High 대조: p.6 원본/관측·정합성, p.9~10 고정 실패 진단, p.12 실제 검색/CORS/변조/회귀, p.13 수치·출처·사람 검토. 코드와 시험·남은 조건은 위 리뷰에서 확인한다.
