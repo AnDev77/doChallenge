@@ -138,3 +138,9 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 2026-12-07: PR58 배포 후 자동 수집 newDocumentVersions0·동결 snapshot 재사용을 확인했으나 SPCX 숫자 검증 실패는 남았다. [공시 유형 숫자 경계 리뷰](../reviews/source-form-number-context-review.md)에 재현/보완과 실제 미검증을 기록한다. 첫 두 공개·완전한 자동화 성공으로 표현하지 않는다.
 
 2026-12-07: PR59 실제 자동 생성은 CAMT finding0/SPCX finding7로 저장됐다. 이는 두 기업 품질 합격/공개 완료가 아니다. [분기·누적 보완 리뷰](../reviews/quarter-ytd-insight-coverage-review.md)에 지표7개·필수 값/기간 체크리스트·8개 하이라이트·현금/투자 구분을 기록한다. 실제 생성 성공과 사용자 공개는 별도 후속 근거가 필요하다.
+
+## 2026-12-08 Alpaca 뉴스·시장 입력
+
+기사 발행/수정/수집 시각과 원본/내용 해시를 분리하고, 기사 페이지 누락·한 캡처 내 수정·미래 자료·다른 종목을 거부하는 Java 수집기를 구현했다. 같은 feed/조정의 직전 거래일 수익률과 이전20세션 거래량 비율은 BigDecimal로 계산한다. [범위·시험·오류·미검증](../reviews/alpaca-news-capture-review.md). 실제 공급자 접근·AI 뉴스 설명 품질·공개 화면·수집 자동화 성공은 아직 포트폴리오 완료형 근거가 아니다.
+
+2026-12-08 로컬 최종: Java272(뉴스27 포함)/실제 OpenSearch4/인프라6/JAR/Docker 성공, 실패·오류·생략0. [상세 리뷰](../reviews/alpaca-news-capture-review.md). CI·실자료 뉴스/공개/자동화 완료와 구분한다.

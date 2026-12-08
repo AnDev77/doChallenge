@@ -152,3 +152,9 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 2026-12-07 후속: 지시 변경 후에도 SPCX NUMBER_GROUNDING이 재현됐다. 공시 유형도 숫자로 거부하는 단위 재현과 제한된 숫자/필드 진단을 추가한다. [리뷰](../reviews/source-form-number-context-review.md), p.9~10/12/13. 실제 원인 문자열·모델 성공은 후속 확인이다.
 
 2026-12-07: 자동 작업 success에도 SPCX 누적 지표7개 누락이 있어 미공개로 유지했다. [분기·누적 커버리지 리뷰](../reviews/quarter-ytd-insight-coverage-review.md), p.12/13/9~10. 필수 기간·값 체크리스트와8개 하이라이트, 투자/현금 구분 및 검색 문맥을 보완한다. 실제 재생성 인수는 후속 확인한다.
+
+## 2026-12-08 뉴스 수집·시장 계산
+
+원본 §3.1/4/7에 이미 Alpaca 설계가 있었음을 확인하고 공급자 재질문을 정정했다. Java 원본 캡처/정정·재수집 구분/BigDecimal 시장 계산을 [기능 리뷰](../reviews/alpaca-news-capture-review.md)에 기록한다. Learner's High p.6은 원본 무결성과 버전 분리, p.12는 페이지/시간/종목/수치 경계 시험, p.13은 생성 단계의 근거 검증과 연결한다. AI 뉴스 요약·공개·실자료 품질·운영 자동화는 후속 검증이며 이번 로컬 구현만으로 완료라 쓰지 않는다.
+
+2026-12-08 로컬 최종: Java272(뉴스27 포함)/실제 OpenSearch4/인프라6/JAR/Docker 성공, 실패·오류·생략0. [상세 리뷰](../reviews/alpaca-news-capture-review.md). CI·실자료 뉴스/공개/자동화 완료와 구분한다.
