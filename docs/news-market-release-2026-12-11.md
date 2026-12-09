@@ -34,3 +34,5 @@
 12/8 로컬 수집·계산 단계 검증: Java272/실제 OpenSearch4/인프라6/JAR/Docker 통과. [리뷰](reviews/alpaca-news-capture-review.md). 뉴스 AI 생성/저장/공개/운영 자동화는 아직 남아 있으며 금요일 범위에서 제외하지 않는다.
 
 12/8 후속 구현: V8 저장/뉴스 검색/검증 숫자/초안·승인·공개 GET/웹/자동화 코드를 로컬에서 연결했다. 증분 수집·영속 색인 작업은 새 명세 대조 후 별도 계획이며 완료로 세지 않는다. 최종 로컬·PR·실자료·공개 상태는 Review.md의 최신 기능 리뷰로 확인한다.
+
+2026-12-09 작업 카드: GitHub 문제로 원격을 대기하되 로컬 개발은 지속. HTTP body 예산·실제 MySQL8.4의 승인/동시 import/rollback 검증과 발견 오류 수정. 기준선은 기존291/OS5이고 신규 HTTP7/MySQL3 집중 통과, 최종 전체·JAR·Docker 재검증 후 로컬 commit. checkpoint/job 후속과 실제 Alpaca/Gemini/공개는 남은 인수 조건이다.

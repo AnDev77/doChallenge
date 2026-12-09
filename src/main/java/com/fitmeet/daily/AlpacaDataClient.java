@@ -39,26 +39,13 @@ public final class AlpacaDataClient {
         for(String value:Arrays.asList(keyId,secret))if(value==null||value.isBlank()||value.length()>1000||value.contains("\n")||value.contains("\r"))
             throw new IllegalArgumentException("Alpaca credentials are not configured");
         var http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
+        var transport=new AlpacaHttpGateway(http,Map.of("APCA-API-KEY-ID",keyId,"APCA-API-SECRET-KEY",secret),Duration.ofSeconds(40),MAX_RESPONSE_BYTES);
         String trading=paper?"paper-api.alpaca.markets":"api.alpaca.markets";
         return uri->{
             if(!"https".equals(uri.getScheme())||!Set.of("data.alpaca.markets",trading).contains(uri.getHost())
                     ||uri.getUserInfo()!=null||uri.getPort()!=-1||uri.getFragment()!=null)
                 throw new IllegalArgumentException("Unsupported Alpaca endpoint");
-            var request=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(40)).header("APCA-API-KEY-ID",keyId)
-                .header("APCA-API-SECRET-KEY",secret).header("Accept","application/json").GET().build();
-            try {
-                var response=http.send(request,HttpResponse.BodyHandlers.ofInputStream());
-                try(var stream=response.body()) {
-                    if(response.statusCode()!=200)throw new IOException("ALPACA_HTTP_"+response.statusCode());
-                    var bytes=stream.readNBytes(MAX_RESPONSE_BYTES+1);
-                    if(bytes.length>MAX_RESPONSE_BYTES)throw new IOException("ALPACA_RESPONSE_BOUND");
-                    return bytes;
-                }
-            } catch(IOException error) {
-                // Do not attach vendor bodies, requests, or credential-bearing causes to public logs.
-                if(error.getMessage()!=null&&error.getMessage().matches("ALPACA_(HTTP_[0-9]{3}|RESPONSE_BOUND)"))throw error;
-                throw new IOException("ALPACA_TRANSPORT_FAILURE");
-            }
+            return transport.get(uri);
         };
     }
 
