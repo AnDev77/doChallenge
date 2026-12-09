@@ -22,6 +22,17 @@ public class DailyStore {
     }
     String persist(VerifiedNewsCapture verified) throws Exception {
         usage.require("storage");
+        // Retry only rolled-back uniqueness/lock races, with a fresh transaction and no external calls.
+        for(int attempt=0;attempt<3;attempt++){
+            if(Thread.currentThread().isInterrupted())throw new InterruptedException("Daily import interrupted");
+            try {return persistOnce(verified);}
+            catch(org.springframework.dao.DuplicateKeyException|org.springframework.dao.CannotAcquireLockException race){
+                if(attempt==2)throw race;
+            }
+        }
+        throw new IllegalStateException("Daily import retry exhausted");
+    }
+    private String persistOnce(VerifiedNewsCapture verified) {
         var tx=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
         return tx.execute(status->{
             var prior=jdbc.queryForList("SELECT input_sha256 FROM daily_input_snapshot WHERE input_sha256=?",String.class,verified.inputSha256());

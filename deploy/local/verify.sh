@@ -14,13 +14,14 @@ compose=(docker compose -p shockgraph-local-validation -f deploy/search/compose.
 # Use a fixed Java/Gradle environment even when the host Ubuntu has no JDK.
 docker run --rm --network host --user 0:0 --memory 3g --cpus 2 \
   -e REDIS_TEST_HOST=127.0.0.1 -e OPENSEARCH_TEST_URL=http://localhost:19200 \
+  -e 'MYSQL_TEST_URL=jdbc:mysql://127.0.0.1:13306/shockgraph_local_verify?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC' \
   -v "$repo:/workspace" -v shockgraph_local_gradle_cache:/home/gradle/.gradle \
   -w /workspace gradle:8.5-jdk21 \
-  bash ./gradlew test opensearchTest bootJar --rerun-tasks --no-daemon
+  bash ./gradlew test mysqlTest opensearchTest bootJar --rerun-tasks --no-daemon
 python3 - <<'PY'
 from pathlib import Path
 import xml.etree.ElementTree as ET
-for task in ('test', 'opensearchTest'):
+for task in ('test', 'mysqlTest', 'opensearchTest'):
     files = list(Path('build/test-results', task).glob('TEST-*.xml'))
     assert files, f'No test results for {task}'
     roots = [ET.parse(file).getroot() for file in files]

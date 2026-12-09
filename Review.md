@@ -502,3 +502,11 @@ Learner's High 대조: p.12 실제 누락 재현·회귀, p.13 수치/기간·�
 [기능 리뷰](docs/reviews/daily-news-publication-review.md)에 V8 원본/시세/뉴스 저장, 검증 숫자 렌더링, 뉴스 하이브리드 검색, 다섯 섹션 생성·해시 승인·공개 GET, 고정 ECR 자동화를 기록했다. 오늘 받은 증분 수집 명세는 [후속 계획](docs/daily/news-ingestion-follow-up-plan.md)으로 대조했고, checkpoint/영속 index job/실제 MySQL 동시성은 미구현으로 남겼다. 로컬·CI·실자료·공개를 각각 판정한다.
 
 Learner's High 대조: p.6 원본/관측·정합성, p.9~10 고정 실패 진단, p.12 실제 검색/CORS/변조/회귀, p.13 수치·출처·사람 검토. 코드와 시험·남은 조건은 위 리뷰에서 확인한다.
+
+## 2026-12-09 로컬 개발 재개·수집 안정성
+
+사용자 결정으로 GitHub 접근과 무관하게 로컬 개발·시험·커밋을 계속한다. 기존 세 저장소 Git 이력 bundle를 보존했고 원격 쓰기/Actions/배포는 하지 않는다. [기능 리뷰](docs/reviews/local-news-ingestion-reliability-review.md): Alpaca HTTP header+body 전체 제한·바이트/Content-Type·취소, 실제 MySQL8.4 입력/승인/rollback/동시 import 시험, 중복 키·잠금 경쟁의 제한된 새 트랜잭션 재시도를 구현했다. 실제 MySQL 최초 실패를 수정한 집중3개는 통과했고 전체 로컬 결과는 리뷰에 별도 기록한다.
+
+Learner's High 대조: p.6 실제 MySQL rollback/정합성, p.9~10 고정 오류·본문 시간/크기 예산, p.12 느린 body/인터럽트/동시4개 import, p.13 외부 모델 비용과 DB 재시도 분리. checkpoint/영속 색인 job·운영 결과는 아직 적용 성과가 아니다.
+
+2026-12-09 최종: Java298/MySQL3/OpenSearch5/인프라11, Redis/JAR/Docker/LOCAL_VALIDATION_PASSED. 신규 원격 CI·실자료·배포 미실행. 상세는 위 로컬 수집 안정성 리뷰.

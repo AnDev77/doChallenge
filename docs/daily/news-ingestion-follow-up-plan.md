@@ -68,3 +68,6 @@ V8 승인본과 원본 해시를 유지한다. V9에 새 모델을 추가한 뒤
 3. 검색: 발행 시각은 과거지만 최초 관측 시각이 asOf 이후인 기사를 넣고 과거 검색에서 제외되는 이유를 설명한다.
 
 클래스별 호출 흐름: 외부 실행기→소유권→수집(HTTP)→페이지 저장+job(짧은 TX)→checkpoint CAS(TX), 별도 worker→claim(TX)→청크/임베딩/색인(외부 호출)→조건부 완료(TX), 조회→검색 후보→DB 원본/시점/권한 검증이다.
+
+## 2026-12-09 로컬 진행 보충
+GitHub 접근 문제와 무관하게 로컬에서 계속한다. HTTP body 전체 deadline/미디어·크기/취소 및 실제 MySQL8.4 import 경쟁·rollback 시험부터 구현했고 집중 HTTP7/MySQL3개가 통과했다. 전체 로컬 결과·실제 제공자 인수는 별도다. checkpoint/CAS/영속 index job의 전체 Phase1·2 완료가 아니다. 코드/오류/판정: ../reviews/local-news-ingestion-reliability-review.md.
