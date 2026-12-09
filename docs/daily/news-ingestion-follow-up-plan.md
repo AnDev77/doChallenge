@@ -71,3 +71,6 @@ V8 승인본과 원본 해시를 유지한다. V9에 새 모델을 추가한 뒤
 
 ## 2026-12-09 로컬 진행 보충
 GitHub 접근 문제와 무관하게 로컬에서 계속한다. HTTP body 전체 deadline/미디어·크기/취소 및 실제 MySQL8.4 import 경쟁·rollback 시험부터 구현했고 집중 HTTP7/MySQL3개가 통과했다. 전체 로컬 결과·실제 제공자 인수는 별도다. checkpoint/CAS/영속 index job의 전체 Phase1·2 완료가 아니다. 코드/오류/판정: ../reviews/local-news-ingestion-reliability-review.md.
+
+## 2026-12-09 증분·색인 구현 보충
+V9와 NewsCollectionService/Repository/IndexWorker/SearchIndex/EvidenceSearch, one-shot Operator를 로컬 구현했다. 기사+job TX·checkpoint CAS·독립 lease/재시도·원본 재검증을 집중 시험으로 확인했고 전체 회귀와 WSL prod 프로필 인수는 기능 리뷰에 별도 기록한다. 원격 최신 상태는 사용자 금지로 조회하지 않았다. 기존 V8 생성 입력의 고정/공개는 유지하며 새 검색 도구를 Daily 자동 입력으로 승격하는 연결·실제 공급자/모델·외부 예약·공개 인수는 남는다. 구현/오류/검증 근거: ../reviews/incremental-news-indexing-review.md.

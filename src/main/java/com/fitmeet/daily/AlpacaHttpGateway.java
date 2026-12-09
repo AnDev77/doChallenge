@@ -27,13 +27,13 @@ final class AlpacaHttpGateway implements AlpacaDataClient.Gateway {
         var builder=HttpRequest.newBuilder(uri).timeout(deadline).header("Accept","application/json").GET();
         headers.forEach(builder::header);
         var pending=client.sendAsync(builder.build(), info -> {
-            String error=null;
-            if (info.statusCode()!=200) error="ALPACA_HTTP_"+info.statusCode();
+            IOException error=null;
+            if (info.statusCode()!=200) error=new AlpacaResponseException(info.statusCode(),info.headers().firstValue("Retry-After").orElse(null));
             else if (!info.headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT)
                     .matches("application/(?:json|[a-z0-9.+-]+\\+json)(?:\\s*;\\s*charset=\"?utf-8\"?\\s*)?"))
-                error="ALPACA_CONTENT_TYPE";
+                error=new IOException("ALPACA_CONTENT_TYPE");
             else if (info.headers().firstValueAsLong("Content-Length").orElse(0)>byteLimit)
-                error="ALPACA_RESPONSE_BOUND";
+                error=new IOException("ALPACA_RESPONSE_BOUND");
             return new BoundedBody(byteLimit,error);
         });
         try {
@@ -45,6 +45,7 @@ final class AlpacaHttpGateway implements AlpacaDataClient.Gateway {
         } catch (ExecutionException e) {
             Throwable cause=e.getCause();
             while (cause instanceof CompletionException && cause.getCause()!=null) cause=cause.getCause();
+            if(cause instanceof AlpacaResponseException response)throw response;
             String code=cause.getMessage();
             if (code!=null && code.matches("ALPACA_(HTTP_[0-9]{3}|CONTENT_TYPE|RESPONSE_BOUND)")) throw new IOException(code);
             if (cause instanceof HttpTimeoutException) throw new IOException("ALPACA_BODY_DEADLINE");
@@ -56,13 +57,13 @@ final class AlpacaHttpGateway implements AlpacaDataClient.Gateway {
         private final CompletableFuture<byte[]> body=new CompletableFuture<>();
         private final ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         private final int limit;
-        private final String rejected;
+        private final IOException rejected;
         private Flow.Subscription subscription;
-        BoundedBody(int limit,String rejected) {this.limit=limit;this.rejected=rejected;}
+        BoundedBody(int limit,IOException rejected) {this.limit=limit;this.rejected=rejected;}
         @Override public CompletionStage<byte[]> getBody(){return body;}
         @Override public void onSubscribe(Flow.Subscription value){
             subscription=value;
-            if(rejected!=null){value.cancel();body.completeExceptionally(new IOException(rejected));}
+            if(rejected!=null){value.cancel();body.completeExceptionally(rejected);}
             else value.request(1);
         }
         @Override public void onNext(List<ByteBuffer> buffers){

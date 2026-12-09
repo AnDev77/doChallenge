@@ -36,3 +36,5 @@
 12/8 후속 구현: V8 저장/뉴스 검색/검증 숫자/초안·승인·공개 GET/웹/자동화 코드를 로컬에서 연결했다. 증분 수집·영속 색인 작업은 새 명세 대조 후 별도 계획이며 완료로 세지 않는다. 최종 로컬·PR·실자료·공개 상태는 Review.md의 최신 기능 리뷰로 확인한다.
 
 2026-12-09 작업 카드: GitHub 문제로 원격을 대기하되 로컬 개발은 지속. HTTP body 예산·실제 MySQL8.4의 승인/동시 import/rollback 검증과 발견 오류 수정. 기준선은 기존291/OS5이고 신규 HTTP7/MySQL3 집중 통과, 최종 전체·JAR·Docker 재검증 후 로컬 commit. checkpoint/job 후속과 실제 Alpaca/Gemini/공개는 남은 인수 조건이다.
+
+2026-12-09 후속 작업 카드: 증분 수집/checkpoint·기사+영속 job TX·비동기 index/lease/cache·내부 검증 검색을 구현하고 전체 로컬 및 WSL prod 이미지 인수를 실행한다. GitHub/Actions는 금지 유지, AWS 변경·실자료 호출·사용자 공개 성공은 별도 미완료다. 결과는 reviews/incremental-news-indexing-review.md에서 확인한다.

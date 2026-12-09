@@ -1,0 +1,73 @@
+# WSL only: production Spring profile with a dedicated synthetic database and loopback ports.
+services:
+  mysql:
+    image: mysql:8.4
+    mem_limit: 512m
+    environment:
+      MYSQL_DATABASE: shockgraph_news_acceptance
+      MYSQL_USER: sg_acceptance
+      MYSQL_PASSWORD: ${DB_PASSWORD:?local generated value required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?local generated value required}
+    volumes: ['news-prod-mysql:/var/lib/mysql']
+    ports: ['127.0.0.1:13316:3306']
+    healthcheck:
+      test: ['CMD-SHELL', 'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=tcp -h 127.0.0.1 -u "$${MYSQL_USER}" -D "$${MYSQL_DATABASE}" -e "SELECT 1" >/dev/null']
+      interval: 3s
+      timeout: 3s
+      retries: 60
+  redis:
+    image: redis:7.4-alpine
+    mem_limit: 128m
+    ports: ['127.0.0.1:16379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  opensearch:
+    image: opensearchproject/opensearch:3.10.0
+    mem_limit: 2g
+    environment:
+      discovery.type: single-node
+      node.store.allow_mmap: 'false'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+      DISABLE_SECURITY_PLUGIN: 'true'
+      OPENSEARCH_JAVA_OPTS: '-Xms512m -Xmx512m'
+    ports: ['127.0.0.1:19210:9200']
+    healthcheck:
+      test: ['CMD-SHELL', 'curl --fail --silent http://localhost:9200/_cluster/health >/dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 60
+  api:
+    image: shockgraph-api:local-validation
+    network_mode: host
+    mem_limit: 768m
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_ADDRESS: 127.0.0.1
+      SERVER_PORT: '18080'
+      JAVA_TOOL_OPTIONS: '-Xmx384m -XX:MaxMetaspaceSize=192m'
+      SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:13316/shockgraph_news_acceptance?serverTimezone=UTC&characterEncoding=UTF-8
+      DB_USER: sg_acceptance
+      DB_PASSWORD: ${DB_PASSWORD:?required}
+      REDIS_HOST: 127.0.0.1
+      SPRING_DATA_REDIS_PORT: '16379'
+      JWT_SECRET: ${JWT_SECRET:?required}
+      MAIL_HOST: 127.0.0.1
+      MAIL_PORT: '1587'
+      MAIL_FROM: synthetic@example.invalid
+      MANAGEMENT_HEALTH_MAIL_ENABLED: 'false'
+      APP_AUTH_ALLOWED_ORIGINS: https://shockgraph-web.vercel.app
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      opensearch: {condition: service_healthy}
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', '--silent', 'http://127.0.0.1:18080/actuator/health']
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 90s
+volumes:
+  news-prod-mysql:

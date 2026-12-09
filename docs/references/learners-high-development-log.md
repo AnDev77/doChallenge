@@ -166,3 +166,7 @@ p.6 불변 캡처/별도 관측·원본 재검증(DailyStore/VerifiedNewsCapture
 ## 2026-12-09 로컬 수집 안정성 추가
 
 p.6/p.12 실제 MySQL8.4의 승인·조회·전체 rollback·동시4개 import를 시험했다. 첫 동시 수집 DuplicateKeyException 재현 뒤 DailyStore의 제한된 새 트랜잭션 재시도를 수정했고 집중3개가 통과했다. p.9~10 HTTP 본문까지의40초/2MB 예산, p.12 로컬 HTTP server7개, p.13 외부 호출 비용을 DB 재시도와 분리했다. 클래스/실패/최종 검사 근거는 [리뷰](../reviews/local-news-ingestion-reliability-review.md). 미구현 checkpoint/job lease·실제 제공자 성공·배포·계정 정지 원인은 증명하지 않는다.
+
+## 2026-12-09 증분 수집·비동기 색인
+
+p.6: NewsRepository의 page/기사/job 원자성·checkpoint CAS/lease fence·최초 관측 보존. p.9~10: provider cooldown, checkpoint/job 대기 및 문서 embedding 예약 지표. p.12: NewsIngestionMySqlTest/NewsSystemIntegrationTest에서 실제 MySQL/OpenSearch의 경쟁/만료 회수·rollback·외부 색인 후 재처리·asOf/권한/해시 경계를 확인한다. p.13: 검증된 chunk/model cache·명시 예산, 기존 숫자/승인 계약 유지. 코드·오류·정확한 결과는 [리뷰](../reviews/incremental-news-indexing-review.md). 원본이 이 특정 구현을 제시했다는 귀속이나 실자료 성능/사업성 증거로 사용하지 않는다.

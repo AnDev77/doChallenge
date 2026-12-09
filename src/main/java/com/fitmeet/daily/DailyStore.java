@@ -88,7 +88,7 @@ public class DailyStore {
         if(storedBars.size()!=snapshot.capture().bars().size())throw new IllegalStateException("Stored market fact missing");
         return snapshot;
     }
-    static List<String> chunks(NewsArticle article){
+    public static List<String> chunks(NewsArticle article){
         String text=article.headline()+"\n"+article.summary()+"\n"+article.body();var result=new ArrayList<String>();
         for(int offset=0;offset<text.length();){int end=Math.min(text.length(),offset+1200);
             if(end<text.length()){int boundary=text.lastIndexOf(' ',end);if(boundary>offset+600)end=boundary;}

@@ -36,16 +36,21 @@ public final class AlpacaDataClient {
 
     /** Only two fixed Alpaca hosts are reachable; redirects cannot forward API credentials. */
     public static Gateway authenticated(String keyId,String secret,boolean paper) {
+        var transport=authenticatedBudgeted(keyId,secret,paper);
+        return uri->transport.get(uri,Duration.ofSeconds(40));
+    }
+    @FunctionalInterface public interface BudgetGateway {byte[] get(URI uri,Duration deadline) throws IOException,InterruptedException;}
+    public static BudgetGateway authenticatedBudgeted(String keyId,String secret,boolean paper) {
         for(String value:Arrays.asList(keyId,secret))if(value==null||value.isBlank()||value.length()>1000||value.contains("\n")||value.contains("\r"))
             throw new IllegalArgumentException("Alpaca credentials are not configured");
         var http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
-        var transport=new AlpacaHttpGateway(http,Map.of("APCA-API-KEY-ID",keyId,"APCA-API-SECRET-KEY",secret),Duration.ofSeconds(40),MAX_RESPONSE_BYTES);
         String trading=paper?"paper-api.alpaca.markets":"api.alpaca.markets";
-        return uri->{
+        return (uri,deadline)->{
+            if(deadline.isZero()||deadline.isNegative()||deadline.compareTo(Duration.ofSeconds(40))>0)throw new IllegalArgumentException("Invalid Alpaca deadline");
             if(!"https".equals(uri.getScheme())||!Set.of("data.alpaca.markets",trading).contains(uri.getHost())
                     ||uri.getUserInfo()!=null||uri.getPort()!=-1||uri.getFragment()!=null)
                 throw new IllegalArgumentException("Unsupported Alpaca endpoint");
-            return transport.get(uri);
+            return new AlpacaHttpGateway(http,Map.of("APCA-API-KEY-ID",keyId,"APCA-API-SECRET-KEY",secret),deadline,MAX_RESPONSE_BYTES).get(uri);
         };
     }
 
@@ -136,7 +141,7 @@ public final class AlpacaDataClient {
                 if(tickers==null||!tickers.isArray())throw new IOException("ALPACA_NEWS_SCHEMA");
                 for(var ticker:tickers){if(!ticker.isTextual())throw new IOException("ALPACA_NEWS_SCHEMA");symbols.add(ticker.textValue());}
                 Instant published=Instant.parse(text(item,"created_at")),updated=Instant.parse(text(item,"updated_at"));
-                // Endpoint is ordered/filtered by updated_at. A corrected older article is background, not new publication.
+                // Updated revisions must fit this capture; sort alone does not prove update-filter coverage.
                 if(!symbols.contains(symbol)||published.isAfter(newsEnd)||updated.isAfter(newsEnd)||updated.isAfter(raw.fetchedAt())
                         ||(published.isBefore(newsStart)&&updated.isBefore(newsStart)))throw new IOException("ALPACA_NEWS_SCOPE");
                 var id=item.get("id");if(id==null||!id.isIntegralNumber()||id.bigIntegerValue().signum()<0)throw new IOException("ALPACA_NEWS_SCHEMA");

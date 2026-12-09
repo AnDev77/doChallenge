@@ -34,12 +34,24 @@ public final class OpenSearchHttp {
     }
 
     public JsonNode request(String method, String path, Object body) {
+        try {return exchange(method,path,body==null?null:mapper.writeValueAsBytes(body),"application/json");}
+        catch(java.io.IOException e){throw new IllegalStateException("OpenSearch JSON failure");}
+    }
+    public JsonNode bulk(String path,java.util.List<Object> lines){
+        try {
+            var buffer=new java.io.ByteArrayOutputStream();
+            for(var line:lines){buffer.write(mapper.writeValueAsBytes(line));buffer.write('\n');}
+            if(buffer.size()>2_000_000)throw new IllegalArgumentException("OpenSearch bulk request bound");
+            return exchange("POST",path,buffer.toByteArray(),"application/x-ndjson");
+        }catch(java.io.IOException e){throw new IllegalStateException("OpenSearch JSON failure");}
+    }
+    private JsonNode exchange(String method,String path,byte[] body,String contentType) {
         if (!path.startsWith("/") || path.startsWith("//")) throw new IllegalArgumentException("Invalid search path");
         try {
             var request = HttpRequest.newBuilder(endpoint.resolve(path)).timeout(Duration.ofSeconds(30))
-                    .header("Content-Type", "application/json")
+                    .header("Content-Type", contentType)
                     .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
-                            : HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(body)));
+                            : HttpRequest.BodyPublishers.ofByteArray(body));
             if (!authorization.isEmpty()) request.header("Authorization", authorization);
             var response = client.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
             byte[] bytes;

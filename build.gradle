@@ -56,7 +56,7 @@ tasks.withType(Test).configureEach {
 }
 
 tasks.named('test') {
-    useJUnitPlatform { excludeTags 'opensearch', 'mysql' }
+    useJUnitPlatform { excludeTags 'opensearch', 'mysql', 'news-system' }
 }
 
 tasks.register('opensearchTest', Test) {
@@ -73,6 +73,13 @@ tasks.register('mysqlTest', Test) {
     classpath = sourceSets.test.runtimeClasspath
     useJUnitPlatform { includeTags 'mysql' }
     shouldRunAfter tasks.named('test')
+}
+tasks.register('newsSystemTest', Test) {
+    description = 'Real local MySQL + OpenSearch news ingestion/worker/search recovery.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'news-system' }
+    shouldRunAfter tasks.named('mysqlTest')
 }
 
 tasks.named('compileTestJava') {

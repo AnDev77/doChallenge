@@ -17,11 +17,11 @@ docker run --rm --network host --user 0:0 --memory 3g --cpus 2 \
   -e 'MYSQL_TEST_URL=jdbc:mysql://127.0.0.1:13306/shockgraph_local_verify?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC' \
   -v "$repo:/workspace" -v shockgraph_local_gradle_cache:/home/gradle/.gradle \
   -w /workspace gradle:8.5-jdk21 \
-  bash ./gradlew test mysqlTest opensearchTest bootJar --rerun-tasks --no-daemon
+  bash ./gradlew test mysqlTest opensearchTest newsSystemTest bootJar --rerun-tasks --no-daemon
 python3 - <<'PY'
 from pathlib import Path
 import xml.etree.ElementTree as ET
-for task in ('test', 'mysqlTest', 'opensearchTest'):
+for task in ('test', 'mysqlTest', 'opensearchTest', 'newsSystemTest'):
     files = list(Path('build/test-results', task).glob('TEST-*.xml'))
     assert files, f'No test results for {task}'
     roots = [ET.parse(file).getroot() for file in files]

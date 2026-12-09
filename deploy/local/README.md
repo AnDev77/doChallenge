@@ -32,3 +32,6 @@ docker stats --no-stream shockgraph-local-validation-mysql-1 shockgraph-local-va
 ## 이력 보존과 다음 단계
 
 기존 Java/웹/AI 전체 Git 이력은 작업 공간 outputs의 `*-pre-local-20261209.bundle` 세 개에 보존했고 git bundle verify를 통과했다. 현재 변경은 로컬 기능 branch에 commit한다. GitHub가 다시 열려도 사용자 지시 전 원격 게시·Actions·배포를 자동 재개하지 않는다. 실자료 승인·배포 인수는 로컬 성공과 별도다.
+
+## 증분 뉴스와 운영 프로필 추가 확인
+표준 verify.sh는 newsSystemTest에서 실제 MySQL+OpenSearch 뉴스 복구도 검사한다. 이어서 bash deploy/local/verify-news-production.sh로 별도 로컬 DB·동일 이미지의 prod 프로필을 검증한다. 실제 AWS 검증으로 표시하지 않는다. 자세한 설정/상태/복구: ../../docs/daily/incremental-news-runbook.md.

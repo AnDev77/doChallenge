@@ -510,3 +510,11 @@ Learner's High 대조: p.6 원본/관측·정합성, p.9~10 고정 실패 진단
 Learner's High 대조: p.6 실제 MySQL rollback/정합성, p.9~10 고정 오류·본문 시간/크기 예산, p.12 느린 body/인터럽트/동시4개 import, p.13 외부 모델 비용과 DB 재시도 분리. checkpoint/영속 색인 job·운영 결과는 아직 적용 성과가 아니다.
 
 2026-12-09 최종: Java298/MySQL3/OpenSearch5/인프라11, Redis/JAR/Docker/LOCAL_VALIDATION_PASSED. 신규 원격 CI·실자료·배포 미실행. 상세는 위 로컬 수집 안정성 리뷰.
+
+## 2026-12-09 뉴스 증분 수집·영속 비동기 색인
+
+[구현 리뷰](docs/reviews/incremental-news-indexing-review.md)와 [실행·복구 지침](docs/daily/incremental-news-runbook.md): V9에 provider/scope lease·checkpoint/revision/fence·불변 원본 page·기사 버전/종목·영속 index job·벡터 cache/문서 embedding 예산을 추가했다. HTTP→짧은 page+job TX→상한 CAS, 별도 claim→외부 embedding/index→검증 완료를 구현하고 원문/시점/권한을 재검증하는 내부 BM25/vector/RRF 조회를 연결했다. 기존 SEC/V8 공개 계약·자동 승인·GitHub/Actions/AWS 배포는 변경하지 않는다.
+
+Learner's High 대조: p.6 기사+job 원자성·checkpoint/CAS·최초 관측, p.9~10 queue/checkpoint 지연·고정 오류·문서 embedding 예약 수, p.12 실제 MySQL/OpenSearch 경쟁/lease 회수/부분 실패/재사용/시점·원본 검사, p.13 모델 예산과 근거/기존 승인 경계. 실제 품질·비용·운영 성공은 로컬 합성 시험으로 주장하지 않는다. 집중 검증과 전체/WSL prod 프로필 결과는 위 리뷰에 구분해 남긴다.
+
+2026-12-09 최종: Java304/MySQL13/OpenSearch5/뉴스통합3/인프라11/JAR/Docker 통과, WSL_NEWS_PRODUCTION_PROFILE_PASSED. 실제 외부 제공자·AWS·원격 CI·공개는 별도 미실행. 실행·복구 지침과 로컬 한계는 위 리뷰를 따른다.
