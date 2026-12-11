@@ -1,3 +1,7 @@
+## 2026-12-11 증분 뉴스와 등락 근거 요약 연결
+
+[구조·설계·검증·미완료·Learner's High 대조](docs/reviews/incremental-daily-briefing-review.md), [실제 자료 로컬 실행](docs/daily/local-actual-news-runbook.md). 고정 증분 근거와 수치/등락 설명·승인/공개를 연결한다. 로컬 합성 검증과 실제 제공자 인수는 구분하며 GitHub/Actions/배포는 실행하지 않는다.
+
 ## 2026-12-01 Java 전용 공개와 ECR 운영 검증
 
 [변경 구조·선택 이유·시험·운영 점검·미검증 범위·Learner's High 대조](docs/reviews/java-only-publication-runtime-review.md)를 현재 리뷰로 사용한다. 아래 Python 연결 기록은 과거 이력이다.

@@ -43,6 +43,10 @@ public class OpenSearchDailyEvidenceSource implements DailyEvidenceSource {
                 }
             }
         }
+        addFilingBackground(input,result);
+        return new Selection(index,manifest,new ArrayList<>(result.values()));
+    }
+    void addFilingBackground(DailyStore.Snapshot input,Map<String,Item> result){
         // Only a previously approved filing known at this capture cutoff can supply background.
         var approved=store.jdbc.query("SELECT payload,content_sha256 FROM structured_insight WHERE symbol=? AND status='APPROVED' AND approved_at<=? ORDER BY approved_at DESC LIMIT 1",
             (rs,n)->Map.entry(rs.getString(1),rs.getString(2)),input.symbol(),DailyStore.utc(input.asOf()));
@@ -56,6 +60,5 @@ public class OpenSearchDailyEvidenceSource implements DailyEvidenceSource {
                     "document-"+e.documentId(),e.rawSha256(),e.acceptedAt(),e.fetchedAt(),"문단 "+(e.ordinal()+1),e.text()));
             }catch(java.io.IOException error){throw new IllegalStateException("Approved filing payload invalid");}
         }
-        return new Selection(index,manifest,new ArrayList<>(result.values()));
     }
 }

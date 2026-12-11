@@ -22,7 +22,7 @@ public class NewsRepository {
     public record Job(long id,long versionId,String token,int attempt,long fence,String contract) {}
     public record Version(long id,long articleId,String hash,NewsArticle article,Instant observedAt,String rights) {}
     public record Chunk(int ordinal,String text,String hash,float[] vector) {}
-    public record Eligible(long versionId,long articleId,String state) {}
+    public record Eligible(long versionId,long articleId,String state,long completedFence) {}
     private <T>T tx(java.util.function.Supplier<T> action){
         for(int attempt=0;attempt<4;attempt++){
             var tx=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
@@ -154,8 +154,8 @@ public class NewsRepository {
     public void restrict(long articleId){jdbc.update("UPDATE news_article SET source_status='RESTRICTED' WHERE id=?",articleId);}
     public List<Eligible> eligible(String symbol,Instant from,Instant asOf,NewsIndexContract contract){
         symbol(symbol);
-        var rows=jdbc.query("SELECT v.id,v.article_id,j.state FROM news_article_version v JOIN news_article a ON a.id=v.article_id JOIN news_article_symbol s ON s.article_id=a.id LEFT JOIN news_index_job j ON j.version_id=v.id AND j.contract_sha256=? WHERE s.symbol=? AND s.first_observed_at<=? AND a.source_status='ACTIVE' AND a.rights_reference=? AND v.published_at>=? AND v.published_at<=? AND v.first_observed_at<=? AND NOT EXISTS (SELECT 1 FROM news_article_version newer WHERE newer.article_id=v.article_id AND newer.first_observed_at<=? AND (newer.provider_updated_at>v.provider_updated_at OR (newer.provider_updated_at=v.provider_updated_at AND newer.id>v.id))) ORDER BY v.id LIMIT 5001",
-            (rs,n)->new Eligible(rs.getLong(1),rs.getLong(2),rs.getString(3)),contract.hash(),symbol,utc(asOf),usage.reference(),utc(from),utc(asOf),utc(asOf),utc(asOf));
+        var rows=jdbc.query("SELECT v.id,v.article_id,j.state,j.completed_fence FROM news_article_version v JOIN news_article a ON a.id=v.article_id JOIN news_article_symbol s ON s.article_id=a.id LEFT JOIN news_index_job j ON j.version_id=v.id AND j.contract_sha256=? WHERE s.symbol=? AND s.first_observed_at<=? AND a.source_status='ACTIVE' AND a.rights_reference=? AND v.published_at>=? AND v.published_at<=? AND v.first_observed_at<=? AND NOT EXISTS (SELECT 1 FROM news_article_version newer WHERE newer.article_id=v.article_id AND newer.first_observed_at<=? AND (newer.provider_updated_at>v.provider_updated_at OR (newer.provider_updated_at=v.provider_updated_at AND newer.id>v.id))) ORDER BY v.id LIMIT 5001",
+            (rs,n)->new Eligible(rs.getLong(1),rs.getLong(2),rs.getString(3),rs.getLong(4)),contract.hash(),symbol,utc(asOf),usage.reference(),utc(from),utc(asOf),utc(asOf),utc(asOf));
         if(rows.size()>5000)throw new IllegalStateException("NEWS_SEARCH_SCOPE_TOO_LARGE");return rows;
     }
     public boolean linked(Version version,String symbol,Instant asOf){

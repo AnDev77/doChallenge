@@ -8,3 +8,5 @@ out
 **/.env.*
 *.log
 docs
+deploy/runtime
+deploy/runtime-standby

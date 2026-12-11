@@ -54,6 +54,7 @@ class DailyBriefingFlowTest {
         var result=service(store,(system,data)->{throw new AssertionError("No news must not call a model");}).generate(input,false);
         assertThat(result.path("payload").path("dataStatus").asText()).isEqualTo("NO_NEW_INFORMATION");
         assertThat(result.path("payload").path("market").path("returnPct").decimalValue()).isEqualByComparingTo("10");
+        assertThat(result.path("payload").path("sections").get(1).path("claims").toString()).contains("10%","INSUFFICIENT","새 뉴스가 확인되지");
     }
     @Test void sourceCorrectionsCreateNewInputWhileOldApprovedRevisionRemainsFixedAndStale() throws Exception {
         var store=DailyTestFixture.store();String input=DailyTestFixture.seed(store,directory);var service=service(store,(system,data)->DailyTestFixture.output(data));

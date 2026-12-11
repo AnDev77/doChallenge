@@ -1,5 +1,7 @@
 # 뉴스 증분 수집·비동기 색인 후속 계획
 
+2026-12-11: [Daily 연결 리뷰](../reviews/incremental-daily-briefing-review.md). V10에 새 증분 선택 근거/계약/fence를 고정하고 generation hash·승인/공개 재검증에 연결했다. 당일 목표는 실제 Alpaca/Gemini의 수치·등락 근거 초안이며 [로컬 실행](local-actual-news-runbook.md)에서 별도 실제 자료 DB와 검토 보고서를 사용한다. 로컬 검증·실자료·공개는 구분하고 GitHub/Actions/배포 금지는 유지한다.
+
 기준일: 2026-12-08 KST. 사용자 제공 [원본 명세](../references/shockgraph-news-ingestion-architecture-2026-12-08.md)는 그대로 보존한다. 문서의 예시 코드는 구현 지시와 구별하며 현재 소스에 맞춰 아래 순서로 적용한다.
 
 ## 현재 기준과 먼저 마무리할 작업

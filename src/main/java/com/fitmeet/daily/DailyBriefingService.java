@@ -14,7 +14,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** External model calls are operator-only and outside DB transactions. Public requests only read approved rows. */
 @Service
 public class DailyBriefingService {
-    static final String POLICY="daily-source-bound-v1";
+    static final String POLICY="daily-source-bound-v2";
     private final DailyStore store;private final BriefingModel model;private final DailyEvidenceSource evidence;private final DailyUsagePolicy usage;
     private final String modelVersion;private final Clock clock;
     static final String INSTRUCTION="""
@@ -38,6 +38,10 @@ public class DailyBriefingService {
         priceContext claims use POSSIBLE for interpretation, REPORTED for an attributed explanation explicitly reported by a
         cited source, or INSUFFICIENT. NEVER present temporal coincidence as established causation. Include the observed
         returnPct token when discussing a measured move. Compare conflicting evidence and state when direct linkage is unknown.
+        When returnPct is available and new news exists, priceContext must not be empty: report the observed move,
+        explain the event/mechanism supported by the cited news, and distinguish opposing factors from the main explanation.
+        If the source does not support a connection, use an UNKNOWN/INSUFFICIENT claim with the actual returnPct.
+        Never describe a positive observed return as a fall or a negative observed return as a rise.
         Do not assign an observed move to old filing background alone. With no in-window news use INSUFFICIENT.
         risks must cover material counter-evidence when supplied. unknowns states concrete missing evidence, not generic slogans.
         Do not add figures, price targets, dates, events, or claims absent from the sources. No numbered prose lists.
@@ -51,11 +55,13 @@ public class DailyBriefingService {
     }
     public ObjectNode generate(String input,boolean retry){
         var snapshot=store.load(input);usage.require("llm-transfer");
-        String generation=EligibleEvidenceStore.sha256(POLICY+"|"+modelVersion+"|"+usage.reference()+"|"+input);
+        String identity=evidence.identity(snapshot);
+        String generation=EligibleEvidenceStore.sha256(POLICY+"|"+modelVersion+"|"+usage.reference()+"|"+input+(identity.isEmpty()?"":"|"+identity));
         String owner=UUID.randomUUID().toString();String existing=start(generation,input,owner,retry);
         if(existing!=null)return inspect(existing);
         try {
             stage(generation,owner,"RETRIEVAL");var selected=evidence.select(snapshot);
+            if(!identity.isEmpty()&&!identity.equals(selected.manifestSha256()))throw new IllegalStateException("Daily evidence changed before generation");
             var market=MarketMetrics.calculate(snapshot.symbol(),snapshot.sessionDate(),snapshot.asOf(),Duration.ofMinutes(15),snapshot.scope().validFrom(),snapshot.capture().calendar(),snapshot.capture().bars());
             if(market.windowStart()==null||market.windowEnd()==null)throw new IllegalStateException("Daily completed price window unavailable");
             var items=new LinkedHashMap<String,DailyEvidenceSource.Item>();
@@ -73,19 +79,25 @@ public class DailyBriefingService {
                 var node=(ObjectNode)NewsCaptureMain.JSON.valueToTree(item);node.put("temporalRole",role(item,market));sources.add(node);
             }
             var inputBody=body.deepCopy();inputBody.remove(List.of("fixture","generatedAt"));
+            inputBody.put("observedDirection",market.returnPct()==null?"UNAVAILABLE":market.returnPct().signum()>0?"UP":market.returnPct().signum()<0?"DOWN":"FLAT");
             boolean anyNews=items.values().stream().anyMatch(i->i.kind().equals("NEWS")&&!role(i,market).equals("BACKGROUND"));
             JsonNode generated;
             if(!anyNews){
                 body.put("dataStatus",market.status()==MarketMetrics.Status.UNAVAILABLE?"UNAVAILABLE":"NO_NEW_INFORMATION");
                 generated=store.json.createObjectNode().put("title","새로 확인된 뉴스가 없어요");var sections=((ObjectNode)generated).putArray("sections");
                 for(String id:List.of("news","priceContext","background","risks","unknowns")){var section=sections.addObject().put("id",id);var claims=section.putArray("claims");
+                    if(id.equals("priceContext")&&market.returnPct()!=null){
+                        var claim=claims.addObject().put("text",catalog.render("직전 거래일 대비 등락률은 {{returnPct}}입니다. 현재 수집 범위에서 이 움직임과 연결할 새 뉴스가 확인되지 않았어요.",Set.of("returnPct"),Set.of("m-calculation")))
+                            .put("kind","UNKNOWN").put("linkStrength","INSUFFICIENT");
+                        claim.putArray("factIds").add("returnPct");claim.putArray("evidenceIds").add("m-calculation");claim.putArray("quotes");
+                    }
                     if(id.equals("unknowns")){
                         var claim=claims.addObject().put("text","현재 수집 범위에서 새 뉴스가 확인되지 않아 주가 움직임과 연결할 근거가 부족해요.").put("kind","UNKNOWN").put("linkStrength","INSUFFICIENT");
                         claim.putArray("factIds");claim.putArray("evidenceIds");claim.putArray("quotes");
                     }
                 }
             }else{
-                body.put("dataStatus",market.status()==MarketMetrics.Status.READY?"READY":"PARTIAL");stage(generation,owner,"MODEL");
+                body.put("dataStatus",market.status()==MarketMetrics.Status.READY&&selected.status().equals("READY")?"READY":"PARTIAL");stage(generation,owner,"MODEL");
                 String raw=model.complete(INSTRUCTION,inputBody.toString());stage(generation,owner,"VALIDATION");
                 try {generated=validate(raw,catalog,items,market);}
                 catch(IllegalStateException rejected){stage(generation,owner,"REPAIR_MODEL");
@@ -107,7 +119,8 @@ public class DailyBriefingService {
                 .put("searchIndex",selected.index()).put("searchManifestSha256",selected.manifestSha256());
             String id=UUID.randomUUID().toString();String payload=body.toString(),hash=EligibleEvidenceStore.sha256(payload);
             new TransactionTemplate(new DataSourceTransactionManager(store.jdbc.getDataSource())).execute(tx->{
-                assertOwner(generation,owner);store.load(input);
+                assertOwner(generation,owner);store.load(input);evidence.validate(selected.index(),selected.manifestSha256());
+                if(!evidence.current(selected.index(),selected.manifestSha256()))throw new IllegalStateException("Daily evidence changed during generation");
                 int revision=store.jdbc.queryForObject("SELECT COUNT(*)+1 FROM daily_briefing b JOIN daily_input_snapshot s ON s.input_sha256=b.input_sha256 WHERE s.symbol=? AND s.session_date=?",Integer.class,snapshot.symbol(),snapshot.sessionDate());
                 store.jdbc.update("INSERT INTO daily_briefing(id,input_sha256,generation_sha256,revision,payload,content_sha256,status,created_at) VALUES(?,?,?,?,?,?,'REVIEW',?)",id,input,generation,revision,payload,hash,DailyStore.utc(clock.instant()));
                 store.jdbc.update("UPDATE daily_generation_run SET status='SUCCEEDED',stage='STORED',publication_id=?,finished_at=? WHERE generation_sha256=? AND owner=?",id,DailyStore.utc(clock.instant()),generation,owner);return null;
@@ -129,6 +142,7 @@ public class DailyBriefingService {
                 var current=sections.get(index++);var claims=current.path("claims");
                 if(!current.path("id").asText().equals(section)||!claims.isArray()||claims.size()>(section.equals("news")?6:section.equals("unknowns")?3:4)
                         ||(Set.of("news","unknowns").contains(section)&&claims.isEmpty()))throw new IllegalStateException("Daily claims invalid");
+                if(section.equals("priceContext")&&market.returnPct()!=null&&claims.isEmpty())throw new IllegalStateException("Observed price explanation missing");
                 for(var claim:claims){
                     String kind=claim.path("kind").asText(),strength=claim.path("linkStrength").asText();
                     if(!Set.of("FACT","INTERPRETATION","UNKNOWN").contains(kind)||!Set.of("NONE","POSSIBLE","REPORTED","INSUFFICIENT").contains(strength))throw new IllegalStateException("Daily claim classification invalid");
@@ -194,6 +208,9 @@ public class DailyBriefingService {
         return new TransactionTemplate(new DataSourceTransactionManager(store.jdbc.getDataSource())).execute(tx->{
             var current=inspect(id);if(!hash.equals(current.path("contentSha256").asText())||current.path("payload").path("fixture").asBoolean())throw new IllegalStateException("Daily approval hash/fixture rejected");
             if(!usage.reference().equals(current.path("payload").path("provenance").path("sourcePolicyReference").asText()))throw new IllegalStateException("Daily source policy changed before approval");
+            var provenance=current.path("payload").path("provenance");
+            evidence.validate(provenance.path("searchIndex").asText(),provenance.path("searchManifestSha256").asText());
+            if(!evidence.current(provenance.path("searchIndex").asText(),provenance.path("searchManifestSha256").asText()))throw new IllegalStateException("Daily evidence changed before approval");
             if(store.jdbc.update("UPDATE daily_briefing SET status='APPROVED',approved_at=?,reviewer=? WHERE id=? AND content_sha256=? AND status='REVIEW'",DailyStore.utc(clock.instant()),reviewer,id,hash)!=1)
                 throw new IllegalStateException("Daily approval state changed");return inspect(id);
         });
@@ -207,6 +224,8 @@ public class DailyBriefingService {
         if(id==null||!id.matches("[a-f0-9-]{36}"))return Optional.empty();
         var rows=store.jdbc.queryForList("SELECT id FROM daily_briefing WHERE id=? AND status='APPROVED'",String.class,id);
         if(rows.isEmpty())return Optional.empty();var result=inspect(id);
+        var provenance=result.path("payload").path("provenance");
+        evidence.validate(provenance.path("searchIndex").asText(),provenance.path("searchManifestSha256").asText());
         if(result.path("payload").path("fixture").asBoolean()||result.path("payload").path("provenance").path("sourcePolicyReference").asText().isBlank())throw new IllegalStateException("Fixture/unconfigured source cannot be public");result.put("status","PUBLISHED");return Optional.of(result);
     }
     public ObjectNode latest(String symbol,LocalDate date){
@@ -223,7 +242,8 @@ public class DailyBriefingService {
         var completed=snapshot.capture().calendar().stream().filter(s->!s.closesAt().plusSeconds(900).isAfter(clock.instant()))
             .map(MarketSession::date).max(Comparator.naturalOrder());
         var coverage=snapshot.capture().calendar().stream().map(MarketSession::date).max(Comparator.naturalOrder()).orElse(snapshot.sessionDate());
-        boolean stale=!latest.isEmpty()&&!latest.getFirst().equals(input)||completed.filter(d->d.isAfter(snapshot.sessionDate())).isPresent()||currentDate.isAfter(coverage);
+        boolean stale=!latest.isEmpty()&&!latest.getFirst().equals(input)||completed.filter(d->d.isAfter(snapshot.sessionDate())).isPresent()||currentDate.isAfter(coverage)
+            ||!evidence.current(p.path("provenance").path("searchIndex").asText(),p.path("provenance").path("searchManifestSha256").asText());
         var checked=store.jdbc.queryForObject("SELECT MAX(checked_at) FROM daily_capture_observation WHERE input_sha256=?",LocalDateTime.class,input);
         if(checked!=null)result.put("lastCheckedAt",checked.toInstant(ZoneOffset.UTC).toString());
         result.put("status",stale?"STALE":status).put("sessionDate",p.path("sessionDate").asText()).put("stale",stale);result.set("briefing",brief);return result;

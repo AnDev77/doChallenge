@@ -11,6 +11,7 @@ public final class NewsEvidenceSearch {
     public record Result(String status,int pending,int failed,int restricted,List<Evidence> evidence) {}
     private final NewsRepository repo;private final NewsSearchIndex index;private final QueryEmbedding embedding;private final DailyUsagePolicy usage;
     public NewsEvidenceSearch(NewsRepository repo,NewsSearchIndex index,QueryEmbedding embedding,DailyUsagePolicy usage){this.repo=repo;this.index=index;this.embedding=embedding;this.usage=usage;}
+    public NewsIndexContract contract(){return index.contract();}
     public Result search(String symbol,String query,Instant asOf,Instant from,int topK,String mode){
         if(query==null||query.isBlank()||query.length()>500||topK<1||topK>30||asOf==null||from==null||!from.isBefore(asOf)||Duration.between(from,asOf).compareTo(Duration.ofDays(31))>0||!Set.of("bm25","vector","hybrid").contains(mode))throw new IllegalArgumentException("Invalid news search scope");
         usage.require("storage");var eligible=repo.eligible(symbol,from,asOf,index.contract());

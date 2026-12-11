@@ -1,0 +1,56 @@
+# Actual provider acceptance on this PC only. Separate database; no synthetic seed helper.
+services:
+  mysql:
+    image: mysql:8.4
+    mem_limit: 512m
+    environment:
+      MYSQL_DATABASE: shockgraph_news_local_actual
+      MYSQL_USER: sg_local_news
+      MYSQL_PASSWORD: ${DB_PASSWORD:?local value required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?local value required}
+    ports: ['127.0.0.1:13326:3306']
+    volumes: ['news-actual-mysql:/var/lib/mysql']
+    healthcheck:
+      test: ['CMD-SHELL', 'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=tcp -h 127.0.0.1 -u "$${MYSQL_USER}" -D "$${MYSQL_DATABASE}" -e "SELECT 1" >/dev/null']
+      interval: 3s
+      timeout: 3s
+      retries: 60
+  redis:
+    image: redis:7.4-alpine
+    mem_limit: 128m
+    ports: ['127.0.0.1:16389:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  api:
+    image: shockgraph-api:local-validation
+    network_mode: host
+    mem_limit: 768m
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_ADDRESS: 127.0.0.1
+      SERVER_PORT: '18090'
+      SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:13326/shockgraph_news_local_actual?serverTimezone=UTC&characterEncoding=UTF-8
+      DB_USER: sg_local_news
+      DB_PASSWORD: ${DB_PASSWORD:?required}
+      JWT_SECRET: ${JWT_SECRET:?required}
+      REDIS_HOST: 127.0.0.1
+      SPRING_DATA_REDIS_PORT: '16389'
+      BRIEFING_CHAT_PROVIDER: none
+      APP_DAILY_ALPACA_CONTRACT_REFERENCE: ${APP_DAILY_ALPACA_CONTRACT_REFERENCE:?required}
+      APP_DAILY_ALPACA_ALLOWED_STORAGE: 'true'
+      APP_AUTH_ALLOWED_ORIGINS: http://localhost:5173
+      MANAGEMENT_HEALTH_MAIL_ENABLED: 'false'
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', '--silent', 'http://127.0.0.1:18090/actuator/health']
+      interval: 5s
+      timeout: 3s
+      start_period: 90s
+      retries: 60
+volumes:
+  news-actual-mysql:
