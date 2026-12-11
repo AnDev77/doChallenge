@@ -1,5 +1,9 @@
 ## 2026-12-11 증분 뉴스와 등락 근거 요약 연결
 
+[실자료 로컬 인수·Spring proxy 오류 수정·원문 대조](docs/reviews/actual-news-local-acceptance-review.md). 실제 수집/키/모델 연결 결과와 이전 합성 시험을 구분한다. 원본 기사/키는 private runtime에 유지한다.
+
+종료 근거: Java315/MySQL13/OpenSearch5/뉴스10/인프라11/JAR/Docker·WSL prod 프로필 통과. 실제 SPCX Gemini REVIEW 생성과 수치 참조23개/인용14개 대조·동일 입력 재사용을 확인했다. CAMT는 피드0건과 외부 보도 존재의 커버리지 빈틈을 기록했다. 공개 승인·원발행 시각 자동 정규화·가격 인과 규명은 완료로 세지 않는다. 후속 사용자 지시의 검증 후 feature push만 허용하며 원격 CI/Actions 수동 실행·운영 배포는 별도 미실행이다.
+
 [구조·설계·검증·미완료·Learner's High 대조](docs/reviews/incremental-daily-briefing-review.md), [실제 자료 로컬 실행](docs/daily/local-actual-news-runbook.md). 고정 증분 근거와 수치/등락 설명·승인/공개를 연결한다. 로컬 합성 검증과 실제 제공자 인수는 구분하며 GitHub/Actions/배포는 실행하지 않는다.
 
 ## 2026-12-01 Java 전용 공개와 ECR 운영 검증

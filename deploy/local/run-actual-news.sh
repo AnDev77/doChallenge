@@ -82,7 +82,7 @@ PY
 )
 operator import -e BRIEFING_CHAT_PROVIDER=none shockgraph-api:local-validation -Xmx384m -jar /app/app.jar \
  --app.daily.operator.action=import --app.daily.operator.directory="/local-news/$relative/capture" --app.daily.operator.manifest-sha256="$manifest"
-operator generate shockgraph-api:local-validation -Xmx384m -jar /app/app.jar --app.daily.operator.action=generate --app.daily.operator.input-sha256="$input"
+operator generate shockgraph-api:local-validation -Xmx384m -jar /app/app.jar --app.daily.operator.action=generate --app.daily.operator.input-sha256="$input" --app.daily.operator.audit-directory="/local-news/$relative/model-audit"
 id=$(sed -n 's/.*DAILY_RESULT_V1 publicationId=\([^ ]*\).*/\1/p' "$run_dir/generate.log" | tail -1)
 [[ "$id" =~ ^[a-f0-9-]{36}$ ]]
 operator inspect -e BRIEFING_CHAT_PROVIDER=none shockgraph-api:local-validation -Xmx384m -jar /app/app.jar --app.daily.operator.action=inspect --app.daily.operator.id="$id"

@@ -16,7 +16,9 @@ public final class NewsProductionAcceptanceMain {
             var jdbc=context.getBean(JdbcTemplate.class);
             if(!"shockgraph_news_acceptance".equals(jdbc.queryForObject("SELECT DATABASE()",String.class)))throw new IllegalStateException("Dedicated acceptance DB required");
             var usage=context.getBean(DailyUsagePolicy.class);usage.require("storage");usage.require("embedding");if(usage.allowed("public-display"))throw new IllegalStateException("Synthetic publication forbidden");
-            var repo=new NewsRepository(jdbc,NewsFixtures.JSON,usage);NewsFixtures.clear(repo);
+            var repo=context.getBean(NewsRepository.class);
+            if(!org.springframework.aop.support.AopUtils.isAopProxy(repo)||repo.jdbc()==null||repo.json()==null)throw new IllegalStateException("Actual repository proxy required");
+            NewsFixtures.clear(repo);
             var embedding=NewsFixtures.embedding();var http=new OpenSearchHttp("http://127.0.0.1:19210","","",NewsFixtures.JSON);
             var index=new NewsSearchIndex(http,NewsIndexContract.of(embedding));
             var page=NewsFixtures.page(101,"Synthetic acceptance: revenue rose 12.5%; customers delayed orders.",NewsFixtures.NOW.minusSeconds(60),NewsFixtures.NOW,null,"CAMT");

@@ -31,7 +31,7 @@ public final class NewsEvidenceSearch {
         for(long rank:ReciprocalRankFusion.rank(ranks,60)){
             var source=hits.get(rank);long versionId=source.path("version_id").asLong();if(!allowedNow.contains(versionId))continue;
             var v=repo.version(versionId);if(!repo.linked(v,symbol,asOf))continue;long jobId=source.path("job_id").asLong();int ordinal=source.path("ordinal").asInt(-1);
-            var job=repo.jdbc.queryForMap("SELECT completed_fence,contract_sha256 FROM news_index_job WHERE id=? AND version_id=? AND state='SUCCEEDED'",jobId,versionId);
+            var job=repo.jdbc().queryForMap("SELECT completed_fence,contract_sha256 FROM news_index_job WHERE id=? AND version_id=? AND state='SUCCEEDED'",jobId,versionId);
             var texts=DailyStore.chunks(v.article());
             if(ordinal<0||ordinal>=texts.size()||!source.path("text").asText().equals(texts.get(ordinal))||!source.path("chunk_hash").asText().equals(com.fitmeet.briefing.retrieval.EligibleEvidenceStore.sha256(texts.get(ordinal)))
                     ||!source.path("content_hash").asText().equals(v.hash())||!source.path("raw_hash").asText().equals(v.article().rawSha256())||!source.path("rights_reference").asText().equals(v.rights())

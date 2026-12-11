@@ -20,7 +20,7 @@ public class NewsPipelineOperator implements ApplicationRunner {
                 ||env.containsProperty("app.daily.operator.action")||env.containsProperty("app.insight.operator.action")||env.getProperty("app.insight.refresh",Boolean.class,false))throw new IllegalStateException("NEWS_OPERATOR_REQUIRES_ISOLATED_NONWEB_MODE");
         try {
             String action=env.getRequiredProperty("app.news.operator.action");var clock=Clock.systemUTC();
-            var embedding=new GeminiQueryEmbedding(env.getProperty("GEMINI_API_KEY",""),repo.json);var contract=NewsIndexContract.of(embedding);
+            var embedding=new GeminiQueryEmbedding(env.getProperty("GEMINI_API_KEY",""),repo.json());var contract=NewsIndexContract.of(embedding);
             switch(action){
                 case "collect","reconcile"->{
                     long spacing=env.getProperty("app.news.request-spacing-ms",Long.class,1000L);if(spacing<50||spacing>60000)throw new IllegalArgumentException("Invalid quota spacing");
@@ -36,7 +36,7 @@ public class NewsPipelineOperator implements ApplicationRunner {
                     }
                 }
                 case "index"->{
-                    var index=new NewsSearchIndex(new OpenSearchHttp(env.getRequiredProperty("app.briefing.search.endpoint"),env.getProperty("OPENSEARCH_USERNAME",""),env.getProperty("OPENSEARCH_PASSWORD",""),repo.json),contract);
+                    var index=new NewsSearchIndex(new OpenSearchHttp(env.getRequiredProperty("app.briefing.search.endpoint"),env.getProperty("OPENSEARCH_USERNAME",""),env.getProperty("OPENSEARCH_PASSWORD",""),repo.json()),contract);
                     var worker=new NewsIndexWorker(repo,embedding,index::put,usage,duration("index-lease","PT5M"),env.getProperty("app.news.max-index-attempts",Integer.class,4),env.getProperty("app.news.embedding-budget",Integer.class,600));
                     var run=duration("index-deadline","PT10M");int maxJobs=env.getProperty("app.news.max-index-jobs",Integer.class,5);
                     if(run.isNegative()||run.isZero()||run.compareTo(Duration.ofMinutes(15))>0||maxJobs<1||maxJobs>20)throw new IllegalArgumentException("Invalid worker run budget");

@@ -17,10 +17,10 @@ class IncrementalDailyBriefingIntegrationTest {
     NewsRepository repo;DailyStore store;NewsSearchIndex index;OpenSearchHttp http;
     IncrementalDailyEvidenceSource source;NewsIndexWorker worker;String input;DailyUsagePolicy usage;
     @BeforeEach void setup() throws Exception {
-        var base=NewsFixtures.localRepository();usage=DailyTestFixture.usage();repo=new NewsRepository(base.jdbc,NewsFixtures.JSON,usage);
-        for(String table:List.of("daily_news_evidence_snapshot","daily_briefing","daily_generation_run","daily_capture_observation","daily_search_snapshot","daily_snapshot_news","market_bar","daily_input_snapshot"))repo.jdbc.update("DELETE FROM "+table);
-        repo.jdbc.update("UPDATE daily_generation_lock SET owner=NULL,leased_until=NULL WHERE id=1");
-        store=new DailyStore(repo.jdbc,NewsFixtures.JSON,usage);input=DailyTestFixture.seed(store,directory);
+        var base=NewsFixtures.localRepository();usage=DailyTestFixture.usage();repo=new NewsRepository(base.jdbc(),NewsFixtures.JSON,usage);
+        for(String table:List.of("daily_news_evidence_snapshot","daily_briefing","daily_generation_run","daily_capture_observation","daily_search_snapshot","daily_snapshot_news","market_bar","daily_input_snapshot"))repo.jdbc().update("DELETE FROM "+table);
+        repo.jdbc().update("UPDATE daily_generation_lock SET owner=NULL,leased_until=NULL WHERE id=1");
+        store=new DailyStore(repo.jdbc(),NewsFixtures.JSON,usage);input=DailyTestFixture.seed(store,directory);
         var baseEmbedding=NewsFixtures.embedding();String name="synthetic-daily-"+UUID.randomUUID();
         QueryEmbedding embedding=new QueryEmbedding(){public String model(){return name;}public int dimensions(){return 3;}public float[] embed(String text,boolean document){return baseEmbedding.embed(text,document);}};
         http=new OpenSearchHttp(System.getenv("OPENSEARCH_TEST_URL"),"","",NewsFixtures.JSON);index=new NewsSearchIndex(http,NewsIndexContract.of(embedding));
@@ -51,8 +51,8 @@ class IncrementalDailyBriefingIntegrationTest {
         assertThat(draft.path("payload").path("provenance").path("searchIndex").asText()).isEqualTo(index.contract().index());
         assertThat(service.generate(input,false).path("publicationId").asText()).isEqualTo(id);assertThat(calls).hasValue(1);
         service.approve(id,hash,"local-test-reviewer");assertThat(service.latest("CAMT",null).path("status").asText()).isEqualTo("READY");
-        assertThat(repo.jdbc.queryForObject("SELECT COUNT(*) FROM daily_news_evidence_snapshot",Integer.class)).isEqualTo(1);
-        long article=repo.jdbc.queryForObject("SELECT id FROM news_article",Long.class);repo.restrict(article);
+        assertThat(repo.jdbc().queryForObject("SELECT COUNT(*) FROM daily_news_evidence_snapshot",Integer.class)).isEqualTo(1);
+        long article=repo.jdbc().queryForObject("SELECT id FROM news_article",Long.class);repo.restrict(article);
         assertThatThrownBy(()->service.published(id)).hasMessage("NEWS_SOURCE_RESTRICTED");assertThat(calls).hasValue(1);
     }
     @Test void newlyObservedCorrectionBlocksOldApprovalAndMarksPreviouslyApprovedRevisionStale() throws Exception {
@@ -66,7 +66,7 @@ class IncrementalDailyBriefingIntegrationTest {
     }
     @Test void tamperedFrozenSelectionIsRejectedWithoutSearchOrModelCalls() throws Exception {
         assertThat(worker.processOne(Instant.now().plusSeconds(30))).isEqualTo("SUCCEEDED");
-        var selected=source.select(store.load(input));repo.jdbc.update("UPDATE daily_news_evidence_snapshot SET payload='{}' WHERE manifest_sha256=?",selected.manifestSha256());
+        var selected=source.select(store.load(input));repo.jdbc().update("UPDATE daily_news_evidence_snapshot SET payload='{}' WHERE manifest_sha256=?",selected.manifestSha256());
         assertThatThrownBy(()->source.validate(selected.index(),selected.manifestSha256())).hasMessage("DAILY_NEWS_SNAPSHOT_CHANGED");
     }
     @Test void negativeObservedReturnIsPreservedAndExplanationCannotBeOmitted() throws Exception {
@@ -99,9 +99,9 @@ class IncrementalDailyBriefingIntegrationTest {
     }
     @Test void restrictionWhileModelRunsPreventsSavingTheGeneratedPublication() throws Exception {
         assertThat(worker.processOne(Instant.now().plusSeconds(30))).isEqualTo("SUCCEEDED");
-        long article=repo.jdbc.queryForObject("SELECT id FROM news_article",Long.class);
+        long article=repo.jdbc().queryForObject("SELECT id FROM news_article",Long.class);
         var service=new DailyBriefingService(store,(s,data)->{repo.restrict(article);return DailyTestFixture.output(data);},source,usage,"fixture-model",Clock.fixed(DailyTestFixture.NOW,ZoneOffset.UTC));
         assertThatThrownBy(()->service.generate(input,false)).hasMessage("NEWS_SOURCE_RESTRICTED");
-        assertThat(repo.jdbc.queryForObject("SELECT COUNT(*) FROM daily_briefing",Integer.class)).isZero();
+        assertThat(repo.jdbc().queryForObject("SELECT COUNT(*) FROM daily_briefing",Integer.class)).isZero();
     }
 }

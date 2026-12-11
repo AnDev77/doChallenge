@@ -31,11 +31,11 @@ public final class NewsFixtures {
         var repo=new NewsRepository(new JdbcTemplate(ds),JSON,usage());clear(repo);return repo;
     }
     public static void clear(NewsRepository repo){
-        String database=repo.jdbc.queryForObject("SELECT DATABASE()",String.class);
+        String database=repo.jdbc().queryForObject("SELECT DATABASE()",String.class);
         if(!Set.of("shockgraph_local_verify","shockgraph_news_acceptance").contains(database))throw new IllegalStateException("Not a local synthetic database");
-        for(String table:List.of("news_index_chunk","news_index_job","news_article_symbol","news_article_version","news_article","news_ingest_page","news_collection_checkpoint","news_provider_budget","news_embedding_budget"))repo.jdbc.update("DELETE FROM "+table);
+        for(String table:List.of("news_index_chunk","news_index_job","news_article_symbol","news_article_version","news_article","news_ingest_page","news_collection_checkpoint","news_provider_budget","news_embedding_budget"))repo.jdbc().update("DELETE FROM "+table);
     }
     public static NewsCollectionService service(NewsRepository repo,NewsProvider provider,Instant now){return new NewsCollectionService(repo,provider,NewsIndexContract.of(embedding()),Clock.fixed(now,ZoneOffset.UTC),new NewsCollectionService.Config(Duration.ofHours(1),Duration.ofMinutes(30),Duration.ZERO,Duration.ofMinutes(2),Duration.ofMinutes(5),100));}
     public static void seed(NewsRepository repo,int id,String body) throws Exception {var page=page(id,body,NOW.minusSeconds(1800),NOW,null,"CAMT");service(repo,(a,b,c,d,e)->page,NOW).collect("CAMT");}
-    public static void readyToRetry(NewsRepository repo){repo.jdbc.update("UPDATE news_index_job SET next_attempt_at=UTC_TIMESTAMP(6) WHERE state='RETRY_WAIT'");}
+    public static void readyToRetry(NewsRepository repo){repo.jdbc().update("UPDATE news_index_job SET next_attempt_at=UTC_TIMESTAMP(6) WHERE state='RETRY_WAIT'");}
 }

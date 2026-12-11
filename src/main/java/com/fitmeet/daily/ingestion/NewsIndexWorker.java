@@ -33,7 +33,7 @@ public final class NewsIndexWorker {
                 repo.owned(job);var chunk=new NewsRepository.Chunk(ordinal,text,EligibleEvidenceStore.sha256(text),vector);repo.cache(job,chunk);chunks.add(chunk);
             }
             repo.renew(job,ttl);repo.version(job.versionId());
-            var symbols=repo.jdbc.queryForList("SELECT symbol FROM news_article_symbol WHERE article_id=?",String.class,version.articleId());
+            var symbols=repo.jdbc().queryForList("SELECT symbol FROM news_article_symbol WHERE article_id=?",String.class,version.articleId());
             bounded(()->{writer.put(job,version,chunks,symbols);return true;},deadline);
             repo.complete(job);return "SUCCEEDED";
         }catch(InterruptedException e){Thread.currentThread().interrupt();repo.fail(job,"NEWS_INDEX_INTERRUPTED",true,maxAttempts);throw e;}

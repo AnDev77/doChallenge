@@ -48,9 +48,9 @@ class NewsSystemIntegrationTest {
         var previous=old.get();var v=repo.version(previous.versionId());String original=com.fitmeet.daily.DailyStore.chunks(v.article()).getFirst();
         var chunk=repo.cached(previous,0,original,3).orElseThrow();
         assertThatThrownBy(()->index.put(previous,v,List.of(chunk),List.of("CAMT"))).hasMessage("NEWS_INDEX_PARTIAL_FAILURE");
-        assertThat(repo.jdbc.queryForObject("SELECT state FROM news_index_job WHERE id=?",String.class,previous.id())).isEqualTo("SUCCEEDED");
+        assertThat(repo.jdbc().queryForObject("SELECT state FROM news_index_job WHERE id=?",String.class,previous.id())).isEqualTo("SUCCEEDED");
         var evidence=search().search("CAMT","revenue",NewsFixtures.NOW,NewsFixtures.NOW.minusSeconds(86400),6,"bm25").evidence();assertThat(evidence).hasSize(1);
-        repo.jdbc.update("UPDATE news_article_version SET source_payload='{}' WHERE id=?",evidence.getFirst().versionId());
+        repo.jdbc().update("UPDATE news_article_version SET source_payload='{}' WHERE id=?",evidence.getFirst().versionId());
         assertThatThrownBy(()->search().search("CAMT","revenue",NewsFixtures.NOW,NewsFixtures.NOW.minusSeconds(86400),6,"bm25")).isInstanceOf(IllegalStateException.class);
     }
     @Test void lateObservationAndAddedTickerLinksDoNotRewriteHistoricalSearch() throws Exception {
@@ -60,10 +60,10 @@ class NewsSystemIntegrationTest {
         assertThat(search().search("CAMT","revenue",NewsFixtures.NOW.minusSeconds(1),from,5,"hybrid").evidence()).isEmpty();
         var later=NewsFixtures.NOW.plusSeconds(60);
         collect(NewsFixtures.page(1,"Synthetic revenue related ticker update",NewsFixtures.NOW.minusSeconds(1),later,null,"CAMT","SPY"),later);
-        assertThat(repo.jdbc.queryForObject("SELECT COUNT(*) FROM news_article_version",Integer.class)).isEqualTo(1);
+        assertThat(repo.jdbc().queryForObject("SELECT COUNT(*) FROM news_article_version",Integer.class)).isEqualTo(1);
         assertThat(search().search("SPY","revenue",NewsFixtures.NOW,from,5,"bm25").evidence()).isEmpty();
         assertThat(search().search("SPY","revenue",later,from,5,"hybrid").evidence()).hasSize(1);
-        repo.jdbc.update("INSERT INTO news_article_symbol(article_id,symbol,first_observed_at) SELECT id,'QQQ',? FROM news_article",NewsRepository.utc(later));
+        repo.jdbc().update("INSERT INTO news_article_symbol(article_id,symbol,first_observed_at) SELECT id,'QQQ',? FROM news_article",NewsRepository.utc(later));
         assertThat(search().search("QQQ","revenue",later,from,5,"hybrid").evidence()).isEmpty();
     }
 }

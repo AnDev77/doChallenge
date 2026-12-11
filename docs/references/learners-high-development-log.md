@@ -1,5 +1,9 @@
 # Learner's High 개발 대조 기록
 
+2026-12-11 최종 실자료 대조(p.6/12/13): immutable capture/검색/검토 의견 해시와 재사용을 실제 Gemini 초안에 적용했다. 원문 숫자23개 참조·인용14개를 raw 일봉/뉴스와 독립 검사했고, 제공본문과 publisher 원문의 시각·범위 차이를 확인해 CFO 기사를 검토 이력이 있는 이전 배경으로 제한했다. v8 전체 Java315와 실제 MySQL/OpenSearch·WSL prod 프로필은 통과했다. CAMT feed0와 외부 기사 존재 차이, Barchart 전문 미확인, 원발행 시각 자동 정규화·공개 미완료를 기록했다. 이는 주가 인과·검색 성능/사업 성과의 실증이 아니다. [실자료 리뷰](../reviews/actual-news-local-acceptance-review.md).
+
+2026-12-11 실자료 인수 보충(p.6/12/13): 실제 기사13개 저장 뒤 Spring proxy public 필드 참조로 mapper가 null인 색인 실패를 재현했다. private 의존성/getter·실제 proxy 회귀와 prod 주입 bean 인수를 추가했다. raw 시세의 독립 Decimal 검산과 원문 숫자/문장 귀속 대조는 [실자료 리뷰](../reviews/actual-news-local-acceptance-review.md)에 별도로 기록한다. 실제 종목 등락의 인과 확정을 뜻하지 않는다.
+
 ## 2026-12-11 — 증분 검색을 고정 요약 근거로 연결
 
 p.6/p.12/p.13 질문을 검색 결과 변경과 생성 재사용 문제에 적용했다. IncrementalDailyEvidenceSource/V10에 버전·문단·job/fence·검색 계약을 고정해 생성 hash에 포함했다. 실제 MySQL/OpenSearch 집중 시험에서 준비 대기·수치·승인/공개·정정/변조를 확인했다. 하락·설명 누락·PARTIAL·생성 중 제한을 최종 회귀에 포함한다. [리뷰](../reviews/incremental-daily-briefing-review.md)의 최종 결과와 실제 제공자 인수는 구분한다. 실제 인과·예측 성능은 주장하지 않는다.

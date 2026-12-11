@@ -40,3 +40,13 @@ Alpaca SIP 일봉 사용이 허용되지 않으면 오류를 기록하고 feed �
 스크립트 성공은 **REVIEW 초안 생성**이다. 승인·사용자 공개·웹 실제 API 인수 성공을 뜻하지 않는다. 검토 후 기존 DailyOperator의 ID+해시 승인 절차와 사용 범위 설정을 별도로 적용한다. 공개 GET은 모델/Alpaca를 호출하지 않고 저장본과 현재 원본 제한을 확인한다. 정정은 이전 공개본을 STALE로 만들고 기존 ID의 내용을 덮어쓰지 않는다.
 
 외부 예약은 이번 로컬 전환에서 활성화하지 않았다. 이 실행 경로는 단계별 상태를 남기는 수동 로컬 인수이며 GitHub 중단 중 무인 운영이 된다는 뜻이 아니다.
+
+## 같은 원본의 내용 재검토
+
+`bash deploy/local/generate-captured-news.sh <deploy/runtime/local-news 아래 기존 실행의 절대 경로>`는 검증한 캡처의 input/manifest를 유지해 새 정책으로 초안을 생성한다. 재수집·공개 승인을 하지 않는다. 같은 정책·모델·검색·검토 의견이면 저장 결과를 재사용한다. 과거 실패의 무조건 유료 재시도는 하지 않는다.
+
+필요할 때 실행 폴더의 `review-feedback.json`에 `inputSha256`, `searchManifestSha256`, `instructions`, `excludeFromPriceContext`를 둔다. 대상은 저장 초안의 provenance와 정확히 같아야 하며, 제외 목록은 선택된 근거 ID만 허용한다. 의견 파일은 실행별 private audit 폴더에 복사되고 SHA가 생성 식별자/결과 provenance에 남는다. 의견에는 원문에 없는 숫자를 새 사실로 넣지 않는다. 피드 시각과 원발행 시각의 차이, 번역/귀속 오류, 특정 기사의 가격 설명 제외 같은 검토 제한에 쓴다. 이는 출판사 원문 전문 수집이나 원발행 시각 자동 정규화를 구현했다는 뜻이 아니다.
+
+원발행 시점 대조로 과거 배경임을 확인했다면 선택적으로 `backgroundEvidenceIds`를 함께 지정한다. 해당 ID는 반드시 `excludeFromPriceContext`에도 있어야 한다. 피드의 publishedAt은 덮어쓰지 않고 `temporalRole=BACKGROUND`, `temporalRoleBasis=REVIEW_FEEDBACK_BACKGROUND`로 분류 근거를 남긴다. 모델 입력·검증·저장 결과 모두 같은 분류를 사용한다. 사람이 확인하지 않은 원발행 시각을 자동으로 알아냈다는 뜻은 아니다.
+
+숫자 검증은 `audit-news-numbers.py <실행 경로>`로 raw 페이지 SHA와 캘린더/일봉의 독립 Decimal 재계산, 인용/숫자 span을 확인한다. 이 검사는 의미 검토를 대신하지 않는다. 제공본문과 출판사 원문을 별도로 대조하고, 원문이 열리지 않으면 그 범위를 보고서에 적는다. 원문 전체나 키가 들어 있는 runtime은 Git에 추가하지 않는다.

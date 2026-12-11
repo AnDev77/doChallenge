@@ -14,10 +14,13 @@ import org.springframework.stereotype.Repository;
 /** Short MySQL transactions only. No provider, embedding or search HTTP calls in this class. */
 @Repository
 public class NewsRepository {
-    public final JdbcTemplate jdbc;
-    public final ObjectMapper json;
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper json;
     private final DailyUsagePolicy usage;
     public NewsRepository(JdbcTemplate jdbc,ObjectMapper json,DailyUsagePolicy usage){this.jdbc=jdbc;this.json=json;this.usage=usage;}
+    // Repository beans can be CGLIB proxies: field access bypasses their target entirely.
+    public JdbcTemplate jdbc(){return jdbc;}
+    public ObjectMapper json(){return json;}
     public record Lease(String symbol,String scope,String token,long revision,long fence,long providerFence,Instant upper) {}
     public record Job(long id,long versionId,String token,int attempt,long fence,String contract) {}
     public record Version(long id,long articleId,String hash,NewsArticle article,Instant observedAt,String rights) {}

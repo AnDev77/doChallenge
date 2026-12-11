@@ -50,7 +50,7 @@ public class IncrementalDailyEvidenceSource implements DailyEvidenceSource {
             partial|=found.status().equals("PARTIAL");
             for(var hit:found.evidence()){
                 String[] parts=hit.chunkId().split("-");long job=Long.parseLong(parts[0]);int ordinal=Integer.parseInt(parts[1]);
-                var v=repo.version(hit.versionId());long fence=repo.jdbc.queryForObject("SELECT completed_fence FROM news_index_job WHERE id=? AND version_id=? AND contract_sha256=? AND state='SUCCEEDED'",Long.class,job,v.id(),contract.hash());
+                var v=repo.version(hit.versionId());long fence=repo.jdbc().queryForObject("SELECT completed_fence FROM news_index_job WHERE id=? AND version_id=? AND contract_sha256=? AND state='SUCCEEDED'",Long.class,job,v.id(),contract.hash());
                 String id="ni-"+v.id()+"-"+hit.chunkId();var item=new Item(id,"NEWS",hit.title(),hit.publisher(),hit.url(),"news-version-"+v.id(),v.article().rawSha256(),hit.publishedAt(),hit.fetchedAt(),"문단 "+(ordinal+1),hit.text());
                 chosen.putIfAbsent(id,new Stamp(v.id(),job,ordinal,fence,item));
             }
@@ -86,7 +86,7 @@ public class IncrementalDailyEvidenceSource implements DailyEvidenceSource {
             if(!repo.linked(v,f.symbol(),f.asOf())||s.ordinal()<0||s.ordinal()>=texts.size()||!texts.get(s.ordinal()).equals(i.text())
                     ||!a.rawSha256().equals(i.rawSha256())||!a.headline().equals(i.title())||!a.publisher().equals(i.publisher())||!a.canonicalUrl().toString().equals(i.url())
                     ||!a.publishedAt().equals(i.publishedAt())||!v.observedAt().equals(i.fetchedAt()))throw new IllegalStateException("DAILY_NEWS_SOURCE_CHANGED");
-            int jobs=repo.jdbc.queryForObject("SELECT COUNT(*) FROM news_index_job WHERE id=? AND version_id=? AND contract_sha256=? AND completed_fence=? AND state='SUCCEEDED'",Integer.class,s.job(),s.version(),f.contract().hash(),s.fence());
+            int jobs=repo.jdbc().queryForObject("SELECT COUNT(*) FROM news_index_job WHERE id=? AND version_id=? AND contract_sha256=? AND completed_fence=? AND state='SUCCEEDED'",Integer.class,s.job(),s.version(),f.contract().hash(),s.fence());
             if(jobs!=1)throw new IllegalStateException("DAILY_NEWS_INDEX_CHANGED");
         }
     }
@@ -94,7 +94,7 @@ public class IncrementalDailyEvidenceSource implements DailyEvidenceSource {
         if(!index.startsWith("sg-news-v1-"))return true;
         var f=read(hash);if(!f.scope().equals(scope(f.symbol(),f.from(),f.asOf(),f.contract())))return false;
         // A newly observed correction cannot silently approve an old, formerly valid explanation.
-        for(var s:f.stamps())if(repo.jdbc.queryForObject("SELECT COUNT(*) FROM news_article_version newer JOIN news_article_version old ON newer.article_id=old.article_id WHERE old.id=? AND (newer.provider_updated_at>old.provider_updated_at OR (newer.provider_updated_at=old.provider_updated_at AND newer.id>old.id))",Integer.class,s.version())>0)return false;
+        for(var s:f.stamps())if(repo.jdbc().queryForObject("SELECT COUNT(*) FROM news_article_version newer JOIN news_article_version old ON newer.article_id=old.article_id WHERE old.id=? AND (newer.provider_updated_at>old.provider_updated_at OR (newer.provider_updated_at=old.provider_updated_at AND newer.id>old.id))",Integer.class,s.version())>0)return false;
         return true;
     }
 }

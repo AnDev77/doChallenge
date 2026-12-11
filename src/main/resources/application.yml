@@ -21,6 +21,7 @@ spring:
           options:
             model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
             response-mime-type: application/json
+            include-thoughts: false
             max-output-tokens: ${BRIEFING_MAX_COMPLETION_TOKENS:1024}
   flyway:
     enabled: false

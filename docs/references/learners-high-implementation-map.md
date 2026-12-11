@@ -1,5 +1,9 @@
 # 2026-12-01 현재 적용 보충
 
+2026-12-11 실자료 종료: p.6 검토 의견의 input/search hash·별도 revision·같은 결과 재사용, p.12 실제 Repository proxy/Java315·MySQL13·OpenSearch5·뉴스10·WSL prod 인수, p.13 제공본문 수치23개 참조/인용14개·연도/주체/시점 의미 대조를 확인했다. CAMT 공급 범위 빈틈·publisher 전문 접근/자동 시각 정규화·공개/인과는 미완료로 남긴다. 구체적인 실패/수정/범위는 [실자료 리뷰](../reviews/actual-news-local-acceptance-review.md)에 있다.
+
+2026-12-11 실제 연결 보충: p.12 질문에 따라 직접 생성한 테스트 저장소와 실제 Spring @Repository proxy의 차이를 검증했다. 실제 수집 기사13개는 유지하고 private 의존성/getter·proxy 회귀·prod 주입 bean 인수를 추가했다. [실자료 리뷰](../reviews/actual-news-local-acceptance-review.md)의 최종 인수와 합성 통과를 구분한다.
+
 2026-12-11 p.6/p.12/p.13: [증분→Daily 연결 리뷰](../reviews/incremental-daily-briefing-review.md). 선택 버전/문단/fence·모델 계약의 고정과 generation hash, 원본 정정/제한 재검증을 추가했다. 실제 MySQL/OpenSearch 집중 통과와 최종 회귀·실자료 인수는 구분한다. 실제 검색 품질/등락 인과/모델 비용 개선 수치는 주장하지 않는다.
 
 Python BriefingGateway와 내부 토큰 전달은 제거됐다. 아래 p.7/p.8/p.11의 게이트웨이 설명은 과거 구현 대조다. 현재 경로는 Java 승인 DB → 공개 GET이며 [최신 리뷰](../reviews/java-only-publication-runtime-review.md)에 p.6 정합성과 p.12 계약 검증을 기록했다. Compose의 예전 provider 값은 고정 SSM v1/이전 이미지 복귀 호환용이고 새 앱은 읽지 않는다.

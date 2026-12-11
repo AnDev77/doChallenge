@@ -1,5 +1,7 @@
 # 포트폴리오 근거: Java 공시 RAG 브리핑
 
+2026-12-11 실자료 근거: 실제 Alpaca 기사13개를 저장·색인하고, Gemini Flash로 SPCX 검토 초안을 생성했다. raw 캡처 SHA와 독립 Decimal 검산, 수치 참조23개·인용14개를 대조했고 동일 입력 재실행의 결과 재사용을 확인했다. 실제 Spring proxy의 의존성 직접 접근 실패를 getter/주입 bean 회귀로 수정하고, 원문 숫자·한국어 단위·월/영어 수사·본문 인용·검토 의견 해시/배경 분류를 보완했다. Java315/MySQL13/OpenSearch5/뉴스 통합10/인프라11/JAR/Docker와 WSL prod 프로필 인수를 통과했다. [실자료 기능 리뷰](../reviews/actual-news-local-acceptance-review.md)를 근거로 쓴다. CAMT는 피드0건인데 외부 보도가 존재하는 커버리지 빈틈을 확인했고 실제 원인 설명의 완료로 쓰지 않는다. 사용자 공개·원발행 시각 자동 정규화·등락 인과 규명·원격 CI·운영 배포 성과로 확장하지 않는다.
+
 2026-12-11 추가 근거: 증분 뉴스의 검색 결과를 기사 버전·문단·검색 계약·완료 fence로 고정하고 생성 식별자에 포함했다. 실제 MySQL/OpenSearch 집중 시험에서 요약의 원문 숫자·관측 등락률·승인 조회와 정정/변조 경계를 확인했다. 이는 합성 입력의 로컬 통합 결과이며 실제 Alpaca/Gemini 품질·사용자 공개·등락 인과 규명 성과는 아니다. 최종 검증은 [기능 리뷰](../reviews/incremental-daily-briefing-review.md)와 구분해 인용한다.
 
 기준일: 2026-11-20. 이 문서는 실제 구현/시험과 아직 확인하지 않은 결과를 분리해 포트폴리오 문구를 갱신하는 곳이다. Learner's High 원본 질문과의 기술 비교는 [개발 대조 기록](../references/learners-high-development-log.md)에 따로 기록한다.

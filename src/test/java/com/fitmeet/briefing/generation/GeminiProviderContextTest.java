@@ -23,5 +23,8 @@ class GeminiProviderContextTest {
     @Test
     void choosesGeminiChatModelWithoutCallingProvider() {
         assertThat(chatModel.getClass().getName()).contains("GoogleGenAiChatModel");
+        var options=(org.springframework.ai.google.genai.GoogleGenAiChatOptions)chatModel.getDefaultOptions();
+        assertThat(options.getResponseMimeType()).isEqualTo("application/json");
+        assertThat(options.getIncludeThoughts()).isFalse();
     }
 }

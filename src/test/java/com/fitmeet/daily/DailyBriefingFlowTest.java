@@ -10,6 +10,20 @@ import org.junit.jupiter.api.io.TempDir;
 class DailyBriefingFlowTest {
     @TempDir Path directory;
     private DailyBriefingService service(DailyStore store,com.fitmeet.briefing.generation.BriefingModel model){return new DailyBriefingService(store,model,DailyTestFixture.evidence(store),DailyTestFixture.usage(),"fixture-model",Clock.fixed(DailyTestFixture.NOW,ZoneOffset.UTC));}
+    @Test void aHeadlineCannotStandInForTheQuotedNumericBodyAndUnknownQuotesAreValidated()throws Exception{
+        var store=DailyTestFixture.store();String input=DailyTestFixture.seed(store,directory);
+        var headline=service(store,(system,data)->{
+            try{var out=NewsCaptureMain.JSON.readTree(DailyTestFixture.output(data));((com.fasterxml.jackson.databind.node.ObjectNode)out.path("sections").get(0).path("claims").get(0).path("quotes").get(0)).put("text","Synthetic company update");return out.toString();}
+            catch(java.io.IOException e){throw new IllegalStateException(e);}
+        });
+        assertThatThrownBy(()->headline.generate(input,false)).hasMessage("Numeric source fact missing from cited quote");
+        var fabricated=new DailyBriefingService(store,(system,data)->{
+            try{var out=NewsCaptureMain.JSON.readTree(DailyTestFixture.output(data));String id=out.path("sections").get(0).path("claims").get(0).path("evidenceIds").get(0).asText();
+                var unknown=(com.fasterxml.jackson.databind.node.ObjectNode)out.path("sections").get(4).path("claims").get(0);unknown.putArray("evidenceIds").add(id);unknown.putArray("quotes").addObject().put("evidenceId",id).put("text","Invented source sentence that was never reported.");return out.toString();}
+            catch(java.io.IOException e){throw new IllegalStateException(e);}
+        },DailyTestFixture.evidence(store),DailyTestFixture.usage(),"unknown-quote-model",Clock.fixed(DailyTestFixture.NOW,ZoneOffset.UTC));
+        assertThatThrownBy(()->fabricated.generate(input,false)).hasMessage("Daily source quote mismatch");
+    }
     @Test void realParserImportNumericExplanationApprovalAndPublicReadsReuseOneGeneration() throws Exception {
         var store=DailyTestFixture.store();String input=DailyTestFixture.seed(store,directory);var calls=new AtomicInteger();
         var service=service(store,(system,data)->{calls.incrementAndGet();return DailyTestFixture.output(data);});
@@ -31,6 +45,49 @@ class DailyBriefingFlowTest {
         assertThatThrownBy(()->service.generate(input,false)).hasMessageContaining("explicit retry");assertThat(calls).hasValue(2);
         assertThat(store.jdbc.queryForObject("SELECT stage FROM daily_generation_run",String.class)).isEqualTo("REPAIR_MODEL");
         assertThat(service(store,(system,data)->DailyTestFixture.output(data)).generate(input,true).path("status").asText()).isEqualTo("REVIEW");
+    }
+    @Test void repairReceivesPreviousOutputExactNumericFailureAndPathWhilePreservingEvidence() throws Exception {
+        var store=DailyTestFixture.store();String input=DailyTestFixture.seed(store,directory);var calls=new AtomicInteger();
+        var service=service(store,(system,data)->{
+            if(calls.incrementAndGet()==1)return DailyTestFixture.output(data).replace("{{returnPct}}","999%");
+            try {var body=NewsCaptureMain.JSON.readTree(data);var feedback=body.path("repair");
+                assertThat(feedback.path("validationError").asText()).contains("source fact");
+                assertThat(feedback.path("path").asText()).isEqualTo("/sections/1/claims/0/text");
+                assertThat(feedback.path("previousOutput").asText()).contains("999%");
+                assertThat(body.path("evidence")).isNotEmpty();assertThat(body.path("numberCatalog")).isNotEmpty();
+                return DailyTestFixture.output(data);
+            }catch(java.io.IOException e){throw new IllegalStateException(e);}
+        });
+        var draft=service.generate(input,false);assertThat(calls).hasValue(2);
+        assertThat(draft.path("payload").path("sections").toString()).contains("10%","12.5%").doesNotContain("999%");
+    }
+    @Test void aSingleBoundedRepairReceivesErrorsAcrossAllClaims()throws Exception{
+        var store=DailyTestFixture.store();String input=DailyTestFixture.seed(store,directory);var calls=new AtomicInteger();
+        var result=service(store,(system,data)->{
+            if(calls.incrementAndGet()==1)return DailyTestFixture.output(data).replaceAll("\\{\\{source-[^}]+}}","999%").replace("{{returnPct}}","998%");
+            try{var feedback=NewsCaptureMain.JSON.readTree(data).path("repair").path("validationError").asText();
+                assertThat(feedback).contains("/sections/0/claims/0/text","/sections/1/claims/0/text");return DailyTestFixture.output(data);
+            }catch(java.io.IOException e){throw new IllegalStateException(e);}
+        }).generate(input,false);
+        assertThat(calls).hasValue(2);assertThat(result.path("status").asText()).isEqualTo("REVIEW");
+    }
+    @Test void serverResolvesItsPriceFactProvenanceWithoutInventingNewsCitations() throws Exception {
+        var store=DailyTestFixture.store();String input=DailyTestFixture.seed(store,directory);
+        var draft=service(store,(system,data)->{
+            try {var out=NewsCaptureMain.JSON.readTree(DailyTestFixture.output(data));var price=(com.fasterxml.jackson.databind.node.ObjectNode)out.path("sections").get(1).path("claims").get(0);
+                price.put("text","종가가 {{previousClose}}에서 {{close}}로 바뀌며 {{returnPct}} 상승했습니다.");price.withArray("factIds").add("previousClose").add("close");return out.toString();
+            }catch(java.io.IOException e){throw new IllegalStateException(e);}
+        }).generate(input,false);
+        var claim=draft.path("payload").path("sections").get(1).path("claims").get(0);
+        assertThat(claim.path("text").asText()).contains("100달러","110달러","10%");
+        var refs=new java.util.ArrayList<String>();claim.path("evidenceIds").forEach(x->refs.add(x.asText()));
+        assertThat(refs).contains("m-current","m-previous","m-calculation");
+        var missingNews=new DailyBriefingService(store,(system,data)->{
+            try {var out=NewsCaptureMain.JSON.readTree(DailyTestFixture.output(data));var price=(com.fasterxml.jackson.databind.node.ObjectNode)out.path("sections").get(1).path("claims").get(0);
+                price.putArray("evidenceIds").add("m-calculation");price.putArray("quotes");return out.toString();
+            }catch(java.io.IOException e){throw new IllegalStateException(e);}
+        },DailyTestFixture.evidence(store),DailyTestFixture.usage(),"missing-news-source",Clock.fixed(DailyTestFixture.NOW,ZoneOffset.UTC));
+        assertThatThrownBy(()->missingNews.generate(input,false)).hasMessage("Daily source citation missing");
     }
     @Test void missingCurrentCloseStillSummarizesNewsWithoutInventingAPriceMove() throws Exception {
         var store=DailyTestFixture.store();String input=store.importCapture(directory,DailyTestFixture.save(directory,null,"2026-10-29T15:00:00Z",false,false).manifestSha256());
