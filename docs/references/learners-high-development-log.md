@@ -166,3 +166,9 @@ p.6 불변 캡처/별도 관측·원본 재검증(DailyStore/VerifiedNewsCapture
 ## 2026-12-09 로컬 수집 안정성 추가
 
 p.6/p.12 실제 MySQL8.4의 승인·조회·전체 rollback·동시4개 import를 시험했다. 첫 동시 수집 DuplicateKeyException 재현 뒤 DailyStore의 제한된 새 트랜잭션 재시도를 수정했고 집중3개가 통과했다. p.9~10 HTTP 본문까지의40초/2MB 예산, p.12 로컬 HTTP server7개, p.13 외부 호출 비용을 DB 재시도와 분리했다. 클래스/실패/최종 검사 근거는 [리뷰](../reviews/local-news-ingestion-reliability-review.md). 미구현 checkpoint/job lease·실제 제공자 성공·배포·계정 정지 원인은 증명하지 않는다.
+
+## 2026-12-12 PR 안정성 통합
+
+p.12/p.9~10: 현재 PC의 Windows HTTP/JDBC `Bad address`와 Python3.8/POSIX 차이를 실제 실패로 남기고 Linux 경로를 추가했다. HTTP7개 재시험·Linux 배포 검사70개·이미지는 통과했으며 전체 Linux/원격 결과는 [리뷰](../reviews/local-news-ingestion-reliability-review.md)에 구분한다. verify.ps1의 MySQL 포함·실행 수/생략 검출과 PR의 HTTP/MySQL 증거 검사를 연결했다. 이전 로컬 성공을 현재 CI나 운영 공개 성공으로 재분류하지 않는다.
+
+최종 Linux Java298/MySQL3/OpenSearch5·Redis·JAR, 배포 구성70개 통과(실패/오류/생략0). container-verify.sh로 Windows 공유 폴더의 반복 클래스 조회를 피하고 시험 결과를 보존했다. Gradle2분59초는 동일 조건 성능 비교나 운영 처리량 근거가 아니다. 상세 로그/오류/남은 조건은 위 리뷰를 따른다.

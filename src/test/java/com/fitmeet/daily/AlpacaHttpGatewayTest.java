@@ -22,7 +22,11 @@ class AlpacaHttpGatewayTest {
         uri=URI.create("http://127.0.0.1:"+server.getAddress().getPort()+"/news");
         http=HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
     }
-    @AfterEach void stop(){server.stop(0);threads.shutdownNow();http.close();}
+    @AfterEach void stop(){
+        if(server!=null)server.stop(0);
+        if(threads!=null)threads.shutdownNow();
+        if(http!=null)http.close();
+    }
     private AlpacaHttpGateway gateway(Duration deadline){return new AlpacaHttpGateway(http,Map.of(),deadline,64);}
     @Test void readsJsonWithinActualBodyBudget() throws Exception {
         server.createContext("/news",e->{byte[] bytes="{\"news\":[]}".getBytes(StandardCharsets.UTF_8);

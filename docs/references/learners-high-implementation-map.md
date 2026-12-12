@@ -95,3 +95,7 @@ p.6 불변 캡처/별도 관측·원본 재검증(DailyStore/VerifiedNewsCapture
 ## 2026-12-09 로컬 수집 안정성 추가
 
 p.6/p.12 실제 MySQL8.4의 승인·조회·전체 rollback·동시4개 import를 시험했다. 첫 동시 수집 DuplicateKeyException 재현 뒤 DailyStore의 제한된 새 트랜잭션 재시도를 수정했고 집중3개가 통과했다. p.9~10 HTTP 본문까지의40초/2MB 예산, p.12 로컬 HTTP server7개, p.13 외부 호출 비용을 DB 재시도와 분리했다. 클래스/실패/최종 검사 근거는 [리뷰](../reviews/local-news-ingestion-reliability-review.md). 미구현 checkpoint/job lease·실제 제공자 성공·배포·계정 정지 원인은 증명하지 않는다.
+
+2026-12-12 p.12/p.9~10 보충: deploy/local/verify.ps1, news-ingestion-quality.yml과 AlpacaHttpGatewayTest의 정리 코드를 연결했다. Windows 실패와 Linux 검증, 과거 로그와 현재 PR 결과를 분리한 [실행 기록](../reviews/local-news-ingestion-reliability-review.md)을 근거로 삼는다. 운영 품질·처리량·전체 다중 worker 복구를 증명한 것은 아니다.
+
+같은 날의 최종 로컬 근거: container-verify.sh/verify.ps1의 실제 실행에서 Java298/MySQL3/OpenSearch5·Redis·JAR, Linux 배포 구성70개 통과. p.12의 환경 원인 확인·재검증에 해당하며 운영 성능 비교나 실제 제공자 인수로 확대하지 않는다.

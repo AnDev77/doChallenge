@@ -510,3 +510,11 @@ Learner's High 대조: p.6 원본/관측·정합성, p.9~10 고정 실패 진단
 Learner's High 대조: p.6 실제 MySQL rollback/정합성, p.9~10 고정 오류·본문 시간/크기 예산, p.12 느린 body/인터럽트/동시4개 import, p.13 외부 모델 비용과 DB 재시도 분리. checkpoint/영속 색인 job·운영 결과는 아직 적용 성과가 아니다.
 
 2026-12-09 최종: Java298/MySQL3/OpenSearch5/인프라11, Redis/JAR/Docker/LOCAL_VALIDATION_PASSED. 신규 원격 CI·실자료·배포 미실행. 상세는 위 로컬 수집 안정성 리뷰.
+
+## 2026-12-12 PR #62 안정성 통합·현재 PC 검증
+
+열린 PR 작업을 계속하라는 요청에 따라 기존 후속 브랜치의 HTTP 본문 예산·실제 MySQL 수정5c19efd를 같은 PR에 통합했다. Windows 검증 진입점에 MySQL·명시적 Docker 연결·Linux Java21 실행 옵션을 연결하고 `News ingestion reliability` PR 검사를 추가했다. HTTP 시험의 기동 실패 뒤 정리가 원래 오류를 가리지 않도록 수정했다. [작업 카드](docs/daily/2026-12-12-pr62-reliability.md)와 [기능 리뷰](docs/reviews/local-news-ingestion-reliability-review.md)의 12월12일 기록에서 파일·설계·오류·실행 결과와 남은 조건을 확인한다.
+
+Learner's High 대조: p.12 환경 오류 재현·실제 DB/HTTP 회귀와 실패/생략 검출, p.9~10 로컬·원격·공개 상태 분리, p.6 rollback·불변 입력 정합성이다. 코드·시험·검증 기록을 연결하며 실제 공급자·모델·운영 공개 성과로 확대하지 않는다.
+
+최종 로컬: Linux Java298·MySQL3·OpenSearch5·Redis11(전체 포함)·배포 구성70개, JAR·Docker 성공. 실패/오류/생략0. Windows 초기 실패와 컨테이너 내부 파일 시스템으로의 검증 경로 보완, CI/운영 미인수 경계는 위 리뷰에 기록했다.

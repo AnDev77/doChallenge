@@ -4,6 +4,30 @@
 
 ## 전체 검증
 
+### Windows Docker Desktop — 2026-12-12 보완
+
+Java 21을 선택한 PowerShell에서 저장소 루트를 기준으로 실행한다.
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+.\deploy\local\verify.ps1 -BuildImage
+```
+
+Windows 진입점도 실제 MySQL 시험을 포함한다. 기본 Docker context는 `desktop-linux`이며 다른 연결은 `-DockerContext 이름`으로 지정한다. 전역 context를 바꾸지 않는다. 세 시험 작업을 매번 실행하고 실패·생략 또는 실행 수 0이면 실패한다. 시험용 환경 변수는 종료 시 복원한다.
+
+이 PC의 Windows JDK21.0.6 실행에서는 HTTP 서버의 `Bad address: listen`과 JDBC 소켓 오류가 관찰됐다. 같은 격리 서비스를 Linux Java21에서 검증하려면 다음을 사용한다. Docker의 host networking 연결이 가능한 환경이 필요하며, 이 PC에서는 MySQL13306 연결을 확인했다. Windows 실패 기록과 Linux 결과를 구분한다.
+
+```powershell
+.\deploy\local\verify.ps1 -UseContainer -BuildImage
+```
+
+이 모드는 로컬 JDK 없이 Linux Java21 이미지·Gradle wrapper·전용 캐시 볼륨을 사용한다. 전달하는 환경 변수는 로컬 시험 주소 세 개뿐이다. Linux의 배포 구성 검사는 Python3.12 이상으로 실행하며 Windows의 파일 권한 시험 결과로 대체하지 않는다.
+
+Gradle 설정·wrapper·src만 묶어 Linux 내부 임시 폴더에서 빌드한다. Windows 폴더에 대한 클래스 파일 반복 조회 지연을 피하며 .git/.env/호스트 자격 증명은 묶지 않는다. 실패한 경우에도 시험 보고서를 복사하고, 성공한 실행 JAR·합성 계약 자료도 저장소 build 아래로 보존한다. 임시 작업 폴더는 컨테이너 종료와 함께 사라진다.
+
+GitHub의 `News ingestion reliability` 검사는 격리 MySQL과 로컬 HTTP 서버로 동일 경계를 확인한다. 원격 검사 실행은 PR 작업 요청 범위이며 배포·실자료 생성·승인과 별개다. 아래 12월 9일 로컬 전용 작업 이력은 당시 범위로 보존한다.
+
 Ubuntu의 Docker가 실행된 상태에서 저장소의 `deploy/local/verify.sh`를 실행한다. Windows PowerShell 예시:
 
 ```powershell
