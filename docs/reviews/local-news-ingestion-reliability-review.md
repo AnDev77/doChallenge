@@ -48,3 +48,11 @@ Windows 폴더에서 직접 빌드하던 Linux 시험의 스레드 덤프에서 
 deploy/local/verify.ps1 -UseContainer의 Linux Java21.0.13.1/Gradle8.5 실행에서 Java298·MySQL3·OpenSearch5가 실패/오류/생략0으로 통과했다. 실제 Redis 포함, 실행 JAR 성공. Gradle 구간은2분59초이며 준비/결과 복사/이미지 빌드 시간과 구분한다. 이전 실행은 환경·캐시 조건이 달라 정량 성능 개선 비율이나 운영 처리량 근거로 쓰지 않는다. 전체 배포 구성70개도 Linux Python3.12에서 통과했다. 최종 로그는 build/final-validation-20261212.log와 build/infra-linux-validation-20261212.log다. 원격 CI·운영 인수는 이 로컬 결과와 별도다.
 
 동일 PowerShell 실행의 -BuildImage도 성공했다. 실제 Redis11개(전체298개에 포함)의 실행·생략0을 XML에서 확인했다. 최종 로컬 이미지 ID는 sha256:d59657dee9f6c1e23bd2dc08e8126c8f71f56c152d43900cc4f3bb61cc0834bd이며 ECR 운영 digest가 아니다. 신규 PR 자동 검사 결과는 GitHub의 해당 head checks를 기준으로 확인하며, 이 로컬 검증 성공을 운영 배포/실자료 공개로 표시하지 않는다.
+
+### 원격 검사에서 발견한 포트 충돌
+
+d34cd74의 원격 검사10개 중9개는 성공했다. Blue/Green의 normal 시나리오도 통과했지만 rollback 시나리오는 프록시 기동 중 호스트443 바인딩 충돌로 실패했다(run48960989637/job150589900577). 두 API는 healthy였고 전환/실패 주입 단계 이전 오류였으므로 롤백 검증 성공으로 세지 않았다.
+
+시험 전용 compose.bluegreen.smoke.yaml에서 nginx 포트를 !override로 loopback18080/18443에 교체했다. 병합 후80/443이 함께 남지 않는지 실제 Docker compose config 결과로 확인했다. bluegreen.py는 SHOCKGRAPH_BLUEGREEN_PUBLIC_BASE를 공개 smoke 주소로 전달하며 기본값은 https://localhost다. CI의 ACME 검사·승인 실패 주입·복귀 후 조회를 같은18443 주소에 연결했다. standby8444와 target별 watchlist 검증은 회귀 시험으로 확인했다. 운영 Compose의 포트 정의는 수정하지 않았다.
+
+Linux Python3.12 배포 구성71개가 통과했다. 이 변경은 확인된 CI 기동 충돌을 격리하는 작업이며 운영 장애 주입은 수행하지 않았다. 전환·자동 복귀의 실제 성공 여부는 후속 head의 원격 runtime 검사로 판정한다. Java 소스·검증된 JAR/이미지 입력은 이 추가 수정에서 바뀌지 않았다.

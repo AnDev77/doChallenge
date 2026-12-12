@@ -99,3 +99,5 @@ p.6/p.12 실제 MySQL8.4의 승인·조회·전체 rollback·동시4개 import�
 2026-12-12 p.12/p.9~10 보충: deploy/local/verify.ps1, news-ingestion-quality.yml과 AlpacaHttpGatewayTest의 정리 코드를 연결했다. Windows 실패와 Linux 검증, 과거 로그와 현재 PR 결과를 분리한 [실행 기록](../reviews/local-news-ingestion-reliability-review.md)을 근거로 삼는다. 운영 품질·처리량·전체 다중 worker 복구를 증명한 것은 아니다.
 
 같은 날의 최종 로컬 근거: container-verify.sh/verify.ps1의 실제 실행에서 Java298/MySQL3/OpenSearch5·Redis·JAR, Linux 배포 구성70개 통과. p.12의 환경 원인 확인·재검증에 해당하며 운영 성능 비교나 실제 제공자 인수로 확대하지 않는다.
+
+CI 후속 p.12/p.9~10: bluegreen-runtime.yml/compose.bluegreen.smoke.yaml/bluegreen.py/test_bluegreen.py에443 바인딩 충돌의 격리·주소 전달 회귀를 연결했다. 로컬 배포 구성71개·실제 Docker 포트 병합 확인, 원격 전환/복귀와 운영 인수는 [실행 기록](../reviews/local-news-ingestion-reliability-review.md)에서 구분한다.

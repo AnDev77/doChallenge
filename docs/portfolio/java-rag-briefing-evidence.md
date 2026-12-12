@@ -158,3 +158,5 @@ p.6/p.12 실제 MySQL8.4의 승인·조회·전체 rollback·동시4개 import�
 기존 안정성 수정을 열린 PR에 통합하고 Windows 검증의 MySQL 누락을 보완했다. HTTP7개 재시험·Linux 배포 구성 검사70개·로컬 이미지 빌드를 확인했다. Windows 전체 시험/DB의 소켓 실패도 함께 남겼다. Linux 전체와 원격 CI의 최종 결과는 [리뷰](../reviews/local-news-ingestion-reliability-review.md)를 따른다. 실제 제공자·모델·사용자 공개·운영 자동화 성과는 이 로컬 근거에 포함하지 않는다.
 
 현재 PC에서 Linux Java298·실제 MySQL3·OpenSearch5·Redis·JAR를 실패/오류/생략0으로 검증했다. 호스트 비밀값 없이 소스를 Linux 임시 폴더에서 빌드하고 보고서를 보존하는 경로를 실행했다. 이는 로컬 기능/정합성 근거이며 정량 운영 성능·실제 뉴스 품질·공개 인수 성과는 아니다.
+
+원격 CI에서 API 정상 기동과 프록시443 바인딩 실패를 구분하고 시험 전용 포트·smoke 주소를 수정했다. Docker 포트 병합과 배포 구성71개를 로컬에서 검증했다. 자동 복귀 성과는 새 head의 runtime 검사 근거가 있을 때만 사용하며 운영 사고 대응 성과로 표현하지 않는다.

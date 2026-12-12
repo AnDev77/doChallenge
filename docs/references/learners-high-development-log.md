@@ -172,3 +172,5 @@ p.6/p.12 실제 MySQL8.4의 승인·조회·전체 rollback·동시4개 import�
 p.12/p.9~10: 현재 PC의 Windows HTTP/JDBC `Bad address`와 Python3.8/POSIX 차이를 실제 실패로 남기고 Linux 경로를 추가했다. HTTP7개 재시험·Linux 배포 검사70개·이미지는 통과했으며 전체 Linux/원격 결과는 [리뷰](../reviews/local-news-ingestion-reliability-review.md)에 구분한다. verify.ps1의 MySQL 포함·실행 수/생략 검출과 PR의 HTTP/MySQL 증거 검사를 연결했다. 이전 로컬 성공을 현재 CI나 운영 공개 성공으로 재분류하지 않는다.
 
 최종 Linux Java298/MySQL3/OpenSearch5·Redis·JAR, 배포 구성70개 통과(실패/오류/생략0). container-verify.sh로 Windows 공유 폴더의 반복 클래스 조회를 피하고 시험 결과를 보존했다. Gradle2분59초는 동일 조건 성능 비교나 운영 처리량 근거가 아니다. 상세 로그/오류/남은 조건은 위 리뷰를 따른다.
+
+원격 후속 p.12/p.9~10: CI의443 바인딩 충돌(API는 healthy)을 롤백 실패와 구분했다. 시험 전용 포트 병합·공개 smoke 주소 전달을 수정하고 로컬 배포 구성71개 및 Docker config를 검증했다. 실제 자동 복귀는 새 head의 runtime 결과로 판정하며 운영 장애 실증으로 쓰지 않는다.

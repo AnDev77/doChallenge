@@ -518,3 +518,5 @@ Learner's High 대조: p.6 실제 MySQL rollback/정합성, p.9~10 고정 오류
 Learner's High 대조: p.12 환경 오류 재현·실제 DB/HTTP 회귀와 실패/생략 검출, p.9~10 로컬·원격·공개 상태 분리, p.6 rollback·불변 입력 정합성이다. 코드·시험·검증 기록을 연결하며 실제 공급자·모델·운영 공개 성과로 확대하지 않는다.
 
 최종 로컬: Linux Java298·MySQL3·OpenSearch5·Redis11(전체 포함)·배포 구성70개, JAR·Docker 성공. 실패/오류/생략0. Windows 초기 실패와 컨테이너 내부 파일 시스템으로의 검증 경로 보완, CI/운영 미인수 경계는 위 리뷰에 기록했다.
+
+원격 후속: d34cd74의 CI9개 성공, Blue/Green rollback은443 바인딩 충돌로 기동 실패했다. 시험 전용 loopback18080/18443 포트와 공개 smoke 주소를 연결했고 실제 Docker 병합 결과·배포 구성71개로 검증했다. Learner's High p.12의 실패 원인 확인·회귀, p.9~10의 기동 성공/롤백 성공 분리에 해당한다. 실제 runtime 재검사 결과는 현재 head checks로 판정한다. 상세 파일·원인·경계는 같은 기능 리뷰에 기록했다.

@@ -17,6 +17,7 @@ jobs:
         scenario: [normal, rollback]
     env:
       SHOCKGRAPH_BLUEGREEN_OVERLAY: deploy/compose.bluegreen.smoke.yaml
+      SHOCKGRAPH_BLUEGREEN_PUBLIC_BASE: https://localhost:18443
       # PR #12 is the previous schema-managed app; use an immutable commit, not a moving branch.
       OLD_VERSION_SHA: d2dca6602bcd7131cc1993d0b009eb220967fe07
     steps:
@@ -67,8 +68,8 @@ jobs:
         run: |
           mkdir -p deploy/acme-webroot/.well-known/acme-challenge
           printf 'synthetic-acme-check' > deploy/acme-webroot/.well-known/acme-challenge/ci-probe
-          test "$(curl --fail --silent http://127.0.0.1/.well-known/acme-challenge/ci-probe)" = 'synthetic-acme-check'
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1/.well-known/acme-challenge/no-such-token)" = '404'
+          test "$(curl --fail --silent http://127.0.0.1:18080/.well-known/acme-challenge/ci-probe)" = 'synthetic-acme-check'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18080/.well-known/acme-challenge/no-such-token)" = '404'
           rm -f deploy/acme-webroot/.well-known/acme-challenge/ci-probe
       - name: 전환 후 검사 실패 주입 및 자동 복귀 검증
         if: matrix.scenario == 'rollback'
@@ -77,7 +78,7 @@ jobs:
           #!/usr/bin/env bash
           set -euo pipefail
           deploy/bluegreen_smoke.py
-          if [[ "$SHOCKGRAPH_SMOKE_BASE" == "https://localhost" && "$SHOCKGRAPH_SMOKE_WATCHLIST" == "1" ]]; then
+          if [[ "$SHOCKGRAPH_SMOKE_BASE" == "$SHOCKGRAPH_BLUEGREEN_PUBLIC_BASE" && "$SHOCKGRAPH_SMOKE_WATCHLIST" == "1" ]]; then
             exit 73
           fi
           SH
@@ -92,7 +93,7 @@ jobs:
           grep -Eq '(exit status|returned non-zero exit status) 73' "$RUNNER_TEMP/bluegreen-rollback.log"
           # The Green smoke requires this catalog to return 200. The pinned
           # Blue image has no public catalog and returns 401 without a token.
-          test "$(curl -ksS --max-time 5 -o /dev/null -w '%{http_code}' https://localhost/api/v1/instruments)" = '401'
+          test "$(curl -ksS --max-time 5 -o /dev/null -w '%{http_code}' "$SHOCKGRAPH_BLUEGREEN_PUBLIC_BASE/api/v1/instruments")" = '401'
           python3 - <<'PY'
           import sys
           sys.path.insert(0, 'deploy')
