@@ -158,3 +158,19 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 원본 §3.1/4/7에 이미 Alpaca 설계가 있었음을 확인하고 공급자 재질문을 정정했다. Java 원본 캡처/정정·재수집 구분/BigDecimal 시장 계산을 [기능 리뷰](../reviews/alpaca-news-capture-review.md)에 기록한다. Learner's High p.6은 원본 무결성과 버전 분리, p.12는 페이지/시간/종목/수치 경계 시험, p.13은 생성 단계의 근거 검증과 연결한다. AI 뉴스 요약·공개·실자료 품질·운영 자동화는 후속 검증이며 이번 로컬 구현만으로 완료라 쓰지 않는다.
 
 2026-12-08 로컬 최종: Java272(뉴스27 포함)/실제 OpenSearch4/인프라6/JAR/Docker 성공, 실패·오류·생략0. [상세 리뷰](../reviews/alpaca-news-capture-review.md). CI·실자료 뉴스/공개/자동화 완료와 구분한다.
+
+## 2026-12-08 뉴스 공개 연결의 적용 근거
+
+p.6 불변 캡처/별도 관측·원본 재검증(DailyStore/VerifiedNewsCapture), p.9~10 고정 실패 코드와 사용 정책 reference, p.12 DailyBriefingFlowTest/DailyHttpIntegrationTest/NewsOpenSearchIntegrationTest, p.13 DailyNumberCatalog/생성 검증/해시 승인으로 연결했다. 실제 MySQL 동시성·증분 checkpoint/영속 색인 job·실제 Gemini 품질/공개 성과는 아직 근거가 아니다. [이번 리뷰](../reviews/daily-news-publication-review.md), [새 명세 대조·후속 계획](../daily/news-ingestion-follow-up-plan.md).
+
+## 2026-12-09 로컬 수집 안정성 추가
+
+p.6/p.12 실제 MySQL8.4의 승인·조회·전체 rollback·동시4개 import를 시험했다. 첫 동시 수집 DuplicateKeyException 재현 뒤 DailyStore의 제한된 새 트랜잭션 재시도를 수정했고 집중3개가 통과했다. p.9~10 HTTP 본문까지의40초/2MB 예산, p.12 로컬 HTTP server7개, p.13 외부 호출 비용을 DB 재시도와 분리했다. 클래스/실패/최종 검사 근거는 [리뷰](../reviews/local-news-ingestion-reliability-review.md). 미구현 checkpoint/job lease·실제 제공자 성공·배포·계정 정지 원인은 증명하지 않는다.
+
+## 2026-12-12 PR 안정성 통합
+
+p.12/p.9~10: 현재 PC의 Windows HTTP/JDBC `Bad address`와 Python3.8/POSIX 차이를 실제 실패로 남기고 Linux 경로를 추가했다. HTTP7개 재시험·Linux 배포 검사70개·이미지는 통과했으며 전체 Linux/원격 결과는 [리뷰](../reviews/local-news-ingestion-reliability-review.md)에 구분한다. verify.ps1의 MySQL 포함·실행 수/생략 검출과 PR의 HTTP/MySQL 증거 검사를 연결했다. 이전 로컬 성공을 현재 CI나 운영 공개 성공으로 재분류하지 않는다.
+
+최종 Linux Java298/MySQL3/OpenSearch5·Redis·JAR, 배포 구성70개 통과(실패/오류/생략0). container-verify.sh로 Windows 공유 폴더의 반복 클래스 조회를 피하고 시험 결과를 보존했다. Gradle2분59초는 동일 조건 성능 비교나 운영 처리량 근거가 아니다. 상세 로그/오류/남은 조건은 위 리뷰를 따른다.
+
+원격 후속 p.12/p.9~10: CI의443 바인딩 충돌(API는 healthy)을 롤백 실패와 구분했다. 시험 전용 포트 병합·공개 smoke 주소 전달을 수정하고 로컬 배포 구성71개 및 Docker config를 검증했다. 실제 자동 복귀는 새 head의 runtime 결과로 판정하며 운영 장애 실증으로 쓰지 않는다.

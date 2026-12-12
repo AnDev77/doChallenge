@@ -1,5 +1,8 @@
 # Disposable CI only; never use on EC2.
 services:
+  nginx:
+    # Replace production bindings, rather than adding ports to 80/443.
+    ports: !override ["127.0.0.1:18080:80", "127.0.0.1:18443:443"]
   mailpit:
     image: axllent/mailpit:v1.27.4
     networks: [internal]

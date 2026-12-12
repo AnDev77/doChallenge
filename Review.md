@@ -496,3 +496,27 @@ Learner's High 대조: p.12 실제 누락 재현·회귀, p.13 수치/기간·�
 ## 2026-12-08 Alpaca 뉴스 수집·거래일/수치 계산
 
 변경 파일·설계 이유·추가 기능·계획과의 관계·시험/미검증·Learner's High 대조는 [기능 리뷰](docs/reviews/alpaca-news-capture-review.md)에 기록한다. [원본 명세](docs/references/shockgraph-us-fintech-priority-spec-2026-12-03.md) §3.1/4/7과 [금요일 실행 카드](docs/news-market-release-2026-12-11.md)를 연결했다. Alpaca 공급원은 기존 결정이다. 이번 수집 단계를 뉴스 요약/공개 API/웹/자동화 전체 완료로 표시하지 않는다.
+
+## 2026-12-08 뉴스 요약·등락 근거 공개 연결
+
+[기능 리뷰](docs/reviews/daily-news-publication-review.md)에 V8 원본/시세/뉴스 저장, 검증 숫자 렌더링, 뉴스 하이브리드 검색, 다섯 섹션 생성·해시 승인·공개 GET, 고정 ECR 자동화를 기록했다. 오늘 받은 증분 수집 명세는 [후속 계획](docs/daily/news-ingestion-follow-up-plan.md)으로 대조했고, checkpoint/영속 index job/실제 MySQL 동시성은 미구현으로 남겼다. 로컬·CI·실자료·공개를 각각 판정한다.
+
+Learner's High 대조: p.6 원본/관측·정합성, p.9~10 고정 실패 진단, p.12 실제 검색/CORS/변조/회귀, p.13 수치·출처·사람 검토. 코드와 시험·남은 조건은 위 리뷰에서 확인한다.
+
+## 2026-12-09 로컬 개발 재개·수집 안정성
+
+사용자 결정으로 GitHub 접근과 무관하게 로컬 개발·시험·커밋을 계속한다. 기존 세 저장소 Git 이력 bundle를 보존했고 원격 쓰기/Actions/배포는 하지 않는다. [기능 리뷰](docs/reviews/local-news-ingestion-reliability-review.md): Alpaca HTTP header+body 전체 제한·바이트/Content-Type·취소, 실제 MySQL8.4 입력/승인/rollback/동시 import 시험, 중복 키·잠금 경쟁의 제한된 새 트랜잭션 재시도를 구현했다. 실제 MySQL 최초 실패를 수정한 집중3개는 통과했고 전체 로컬 결과는 리뷰에 별도 기록한다.
+
+Learner's High 대조: p.6 실제 MySQL rollback/정합성, p.9~10 고정 오류·본문 시간/크기 예산, p.12 느린 body/인터럽트/동시4개 import, p.13 외부 모델 비용과 DB 재시도 분리. checkpoint/영속 색인 job·운영 결과는 아직 적용 성과가 아니다.
+
+2026-12-09 최종: Java298/MySQL3/OpenSearch5/인프라11, Redis/JAR/Docker/LOCAL_VALIDATION_PASSED. 신규 원격 CI·실자료·배포 미실행. 상세는 위 로컬 수집 안정성 리뷰.
+
+## 2026-12-12 PR #62 안정성 통합·현재 PC 검증
+
+열린 PR 작업을 계속하라는 요청에 따라 기존 후속 브랜치의 HTTP 본문 예산·실제 MySQL 수정5c19efd를 같은 PR에 통합했다. Windows 검증 진입점에 MySQL·명시적 Docker 연결·Linux Java21 실행 옵션을 연결하고 `News ingestion reliability` PR 검사를 추가했다. HTTP 시험의 기동 실패 뒤 정리가 원래 오류를 가리지 않도록 수정했다. [작업 카드](docs/daily/2026-12-12-pr62-reliability.md)와 [기능 리뷰](docs/reviews/local-news-ingestion-reliability-review.md)의 12월12일 기록에서 파일·설계·오류·실행 결과와 남은 조건을 확인한다.
+
+Learner's High 대조: p.12 환경 오류 재현·실제 DB/HTTP 회귀와 실패/생략 검출, p.9~10 로컬·원격·공개 상태 분리, p.6 rollback·불변 입력 정합성이다. 코드·시험·검증 기록을 연결하며 실제 공급자·모델·운영 공개 성과로 확대하지 않는다.
+
+최종 로컬: Linux Java298·MySQL3·OpenSearch5·Redis11(전체 포함)·배포 구성70개, JAR·Docker 성공. 실패/오류/생략0. Windows 초기 실패와 컨테이너 내부 파일 시스템으로의 검증 경로 보완, CI/운영 미인수 경계는 위 리뷰에 기록했다.
+
+원격 후속: d34cd74의 CI9개 성공, Blue/Green rollback은443 바인딩 충돌로 기동 실패했다. 시험 전용 loopback18080/18443 포트와 공개 smoke 주소를 연결했고 실제 Docker 병합 결과·배포 구성71개로 검증했다. Learner's High p.12의 실패 원인 확인·회귀, p.9~10의 기동 성공/롤백 성공 분리에 해당한다. 실제 runtime 재검사 결과는 현재 head checks로 판정한다. 상세 파일·원인·경계는 같은 기능 리뷰에 기록했다.

@@ -1,0 +1,51 @@
+name: News ingestion reliability
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ingestion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MYSQL_TEST_URL: jdbc:mysql://127.0.0.1:13306/shockgraph_local_verify?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Start isolated MySQL
+        run: docker compose -p shockgraph-news-ci -f deploy/local/compose.yaml up -d --wait --wait-timeout 180 mysql
+      - name: HTTP body limits and actual MySQL concurrency
+        run: bash ./gradlew test --tests '*AlpacaHttpGatewayTest' mysqlTest --no-daemon
+      - name: Require executed HTTP and database tests
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for task, suite, minimum in (
+              ('test', 'AlpacaHttpGatewayTest', 7),
+              ('mysqlTest', 'DailyMySqlIntegrationTest', 3),
+          ):
+              roots = [ET.parse(p).getroot() for p in Path('build/test-results', task).glob('TEST-*.xml')]
+              assert roots, task
+              assert any(r.get('name', '').endswith(suite) and int(r.get('tests', 0)) >= minimum for r in roots), suite
+              totals = {k: sum(int(r.get(k, 0)) for r in roots) for k in ('tests', 'failures', 'errors', 'skipped')}
+              assert totals['failures'] == totals['errors'] == totals['skipped'] == 0, totals
+              print(task, totals)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: news-ingestion-reliability-evidence
+          path: |
+            build/test-results/test
+            build/test-results/mysqlTest
+            build/reports/tests/test
+            build/reports/tests/mysqlTest
+      - name: Stop isolated MySQL
+        if: always()
+        run: docker compose -p shockgraph-news-ci -f deploy/local/compose.yaml down --volumes

@@ -31,6 +31,19 @@ class BlueGreenTest(unittest.TestCase):
         self.assertEqual(source.count("REDIS_HOST: redis"), 1)
         self.assertEqual(source.count("mysql_data:/var/lib/mysql"), 1)
 
+    def test_smoke_public_base_can_use_isolated_ci_port(self):
+        with patch.dict(bluegreen.os.environ, {}, clear=True), \
+             patch.object(bluegreen.subprocess, "run") as run:
+            bluegreen.smoke("smoke", standby=False, target="green")
+            self.assertEqual(run.call_args.kwargs["env"]["SHOCKGRAPH_SMOKE_BASE"], "https://localhost")
+            with patch.dict(bluegreen.os.environ, {"SHOCKGRAPH_BLUEGREEN_PUBLIC_BASE": "https://localhost:18443"}):
+                bluegreen.smoke("smoke", standby=False, target="green")
+                self.assertEqual(run.call_args.kwargs["env"]["SHOCKGRAPH_SMOKE_BASE"], "https://localhost:18443")
+                self.assertEqual(run.call_args.kwargs["env"]["SHOCKGRAPH_SMOKE_WATCHLIST"], "1")
+                bluegreen.smoke("smoke", standby=True, target="blue")
+                self.assertEqual(run.call_args.kwargs["env"]["SHOCKGRAPH_SMOKE_BASE"], "https://127.0.0.1:8444")
+                self.assertEqual(run.call_args.kwargs["env"]["SHOCKGRAPH_SMOKE_WATCHLIST"], "0")
+
     def test_switch_smokes_standby_before_public_and_reloads_both(self):
         events = []
         with patch.object(bluegreen, "compose", side_effect=lambda *a: events.append(a)), \

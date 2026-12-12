@@ -17,3 +17,5 @@
 - 저장소 이름 변경·새 유료 서버·GPU 도입·초안 자동 병합·운영 배포는 이번 결정에 포함하지 않는다.
 
 - Kafka의 첫 운영 적용은 Java의 CAMT 공시 브리핑 초안 생성 작업이다. 사용자 조회 GET은 Java의 검토된 결과만 읽는다. Python #18의 파일 의도와 가짜 Kafka 시험은 구현 이력이며 운영용 DB 아웃박스·실브로커 검증이 아니다.
+
+2026-12-08 최신 보충: [뉴스 공개 연결 리뷰](reviews/daily-news-publication-review.md)와 [증분 수집 후속 계획](daily/news-ingestion-follow-up-plan.md)을 따른다. 기존 고정 뉴스 입력의 요약/공개 연결과 후속 checkpoint/비동기 index job을 구분한다.

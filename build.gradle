@@ -56,7 +56,7 @@ tasks.withType(Test).configureEach {
 }
 
 tasks.named('test') {
-    useJUnitPlatform { excludeTags 'opensearch' }
+    useJUnitPlatform { excludeTags 'opensearch', 'mysql' }
 }
 
 tasks.register('opensearchTest', Test) {
@@ -64,6 +64,14 @@ tasks.register('opensearchTest', Test) {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
     useJUnitPlatform { includeTags 'opensearch' }
+    shouldRunAfter tasks.named('test')
+}
+
+tasks.register('mysqlTest', Test) {
+    description = 'Actual isolated local MySQL acceptance; requires MYSQL_TEST_URL.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'mysql' }
     shouldRunAfter tasks.named('test')
 }
 
@@ -76,6 +84,12 @@ tasks.register('liveFilingFacts', JavaExec) {
     dependsOn testClasses
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.fitmeet.briefing.insight.LiveFilingFactAudit'
+}
+tasks.register('dailyClientContract', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.fitmeet.daily.DailyClientContractAudit'
+    args layout.buildDirectory.file('daily-client-contract.json').get().asFile.absolutePath
 }
 
 // Never runs as part of test/check/build. Secrets are supplied only to this task.

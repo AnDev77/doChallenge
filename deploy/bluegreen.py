@@ -54,7 +54,10 @@ def compose(env_file: str, *args: str) -> None:
 
 def smoke(program: str, *, standby: bool, target: str) -> None:
     env = dict(os.environ)
-    env["SHOCKGRAPH_SMOKE_BASE"] = "https://127.0.0.1:8444" if standby else "https://localhost"
+    env["SHOCKGRAPH_SMOKE_BASE"] = (
+        "https://127.0.0.1:8444" if standby
+        else os.getenv("SHOCKGRAPH_BLUEGREEN_PUBLIC_BASE", "https://localhost")
+    )
     env["SHOCKGRAPH_SMOKE_SKIP_RECREATE"] = "1"
     env["SHOCKGRAPH_SMOKE_WATCHLIST"] = "1" if target == "green" else "0"
     env["SHOCKGRAPH_SMOKE_STATE_FILE"] = "deploy/.smoke-state.json"

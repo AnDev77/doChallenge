@@ -12,7 +12,7 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** DB eligibility is authoritative; search-engine text is never trusted as evidence. */
-public class EligibleEvidenceStore {
+public class EligibleEvidenceStore implements EvidenceSourceStore {
     private final JdbcTemplate jdbc;
     public EligibleEvidenceStore(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 

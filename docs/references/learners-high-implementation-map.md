@@ -87,3 +87,17 @@ Learner's High 대조: p.6 원문 버전과 계산 재사용 정합성, p.12 실
 2026-12-07 p.12/13/9~10 후속: [분기·누적 실적 커버리지](../reviews/quarter-ytd-insight-coverage-review.md). 실제 누적 핵심지표 누락·CapEx/현금 혼동 가능성을 보완하고 작업 성공과 공개 품질을 구분한다. 전체 및 실제 모델 결과를 별도로 확인한다.
 
 2026-12-08 뉴스 입력 보충: p.6 원본/기사 버전 분리는 RawNewsCaptureStore/NewsArticle/NewsCaptureMain, p.12 페이지·정정·휴장·수치 경계는 src/test/java/com/fitmeet/daily의 시험에 연결한다. [리뷰](../reviews/alpaca-news-capture-review.md)에 로컬/CI/실자료 상태를 구분한다. DB 생성 작업의 멱등 처리·실제 모델 품질은 이번 캡처 구현에 포함되지 않는다.
+
+## 2026-12-08 뉴스 공개 연결의 적용 근거
+
+p.6 불변 캡처/별도 관측·원본 재검증(DailyStore/VerifiedNewsCapture), p.9~10 고정 실패 코드와 사용 정책 reference, p.12 DailyBriefingFlowTest/DailyHttpIntegrationTest/NewsOpenSearchIntegrationTest, p.13 DailyNumberCatalog/생성 검증/해시 승인으로 연결했다. 실제 MySQL 동시성·증분 checkpoint/영속 색인 job·실제 Gemini 품질/공개 성과는 아직 근거가 아니다. [이번 리뷰](../reviews/daily-news-publication-review.md), [새 명세 대조·후속 계획](../daily/news-ingestion-follow-up-plan.md).
+
+## 2026-12-09 로컬 수집 안정성 추가
+
+p.6/p.12 실제 MySQL8.4의 승인·조회·전체 rollback·동시4개 import를 시험했다. 첫 동시 수집 DuplicateKeyException 재현 뒤 DailyStore의 제한된 새 트랜잭션 재시도를 수정했고 집중3개가 통과했다. p.9~10 HTTP 본문까지의40초/2MB 예산, p.12 로컬 HTTP server7개, p.13 외부 호출 비용을 DB 재시도와 분리했다. 클래스/실패/최종 검사 근거는 [리뷰](../reviews/local-news-ingestion-reliability-review.md). 미구현 checkpoint/job lease·실제 제공자 성공·배포·계정 정지 원인은 증명하지 않는다.
+
+2026-12-12 p.12/p.9~10 보충: deploy/local/verify.ps1, news-ingestion-quality.yml과 AlpacaHttpGatewayTest의 정리 코드를 연결했다. Windows 실패와 Linux 검증, 과거 로그와 현재 PR 결과를 분리한 [실행 기록](../reviews/local-news-ingestion-reliability-review.md)을 근거로 삼는다. 운영 품질·처리량·전체 다중 worker 복구를 증명한 것은 아니다.
+
+같은 날의 최종 로컬 근거: container-verify.sh/verify.ps1의 실제 실행에서 Java298/MySQL3/OpenSearch5·Redis·JAR, Linux 배포 구성70개 통과. p.12의 환경 원인 확인·재검증에 해당하며 운영 성능 비교나 실제 제공자 인수로 확대하지 않는다.
+
+CI 후속 p.12/p.9~10: bluegreen-runtime.yml/compose.bluegreen.smoke.yaml/bluegreen.py/test_bluegreen.py에443 바인딩 충돌의 격리·주소 전달 회귀를 연결했다. 로컬 배포 구성71개·실제 Docker 포트 병합 확인, 원격 전환/복귀와 운영 인수는 [실행 기록](../reviews/local-news-ingestion-reliability-review.md)에서 구분한다.
